@@ -88,7 +88,7 @@ async function apriBanco(segreto, gia = null) {
   let salvato = qui && (qui.codice === io.codice ? qui : { S: qui.S, viste: qui.viste, richieste: qui.richieste }); if (altrove && dopoDi(altrove.turno, qui?.codice === io.codice ? qui.turno : null) > 0) { const { turno, ...S } = altrove; salvato = { S }; }
   g.turno = [Math.max(qui?.turno?.[0] || 0, altrove?.turno[0] || 0) + 1, Math.random().toString(36).slice(2, 10), Date.now()]; g.aperto = Date.now(); G = g;
   g.banco = creaBanco({ codice: io.codice, salvato, cambia: () => { if (G !== g || !g.banco) return; /* chiuso mentre la pallina girava: il giro si paga già dentro creaBanco, prima che g.banco esista */ g.turno[2] = Date.now(); MEM.scrivi('banco', { ...g.banco.salva(), codice: io.codice, turno: g.turno }); g.rete?.pubblica(pubblico()); arriva(structuredClone(g.banco.S)); } });
-  const locali = g.banco.S.o.filter(k => g.banco.S.G[k].l); g.attivo = locali[0] || null; mostra(null); pannello(stretto() ? null : 'gente');
+  const locali = g.banco.S.o.filter(k => g.banco.S.G[k].l); g.attivo = locali[0] || null; mostra(null); pannello(stretto() && g.banco.S.o.length ? null : 'gente'); /* a tavolo vuoto la prima cosa da fare è invitare */
   g.orologio = setInterval(() => g.banco.presenti(id => Date.now() - (g.arrivi.get(id) || 0) < 16000), 4000);
   luceAccesa(); if (g.banco.S.f === 'esito') await g.banco.nuovaMano(); else { arriva(structuredClone(g.banco.S)); g.rete?.pubblica(pubblico()); }
   for (const [id, d] of coda) if (G === g) g.banco.ricevi(id, d);
