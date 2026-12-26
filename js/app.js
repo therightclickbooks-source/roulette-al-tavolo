@@ -53,11 +53,11 @@ async function ingresso() {
 }
 /** Chi era seduto e riapre il link torna al suo posto da solo, senza riscrivere niente. Vale finché non si alza di sua volontà o il banco lo espelle. */
 function riprendi() { const c = MEM.leggi('ultimo'), m = MEM.leggi('persona'), h = $('i-codice').value; if (!c || !m?.nome || !valido(m.a) || (!UNICO && h && h !== c) || (UNICO && chiaveQui)) return; entra(UNICO || c, m.nome, m.a, true); }
-$('i-banco').onclick = async () => { A.sveglia(); if (!chiaveQui) { $('b-parola').value = ''; $('b-errore').hidden = true; mostra('porta'); $('b-parola').focus(); return; } $('i-banco').disabled = true; try { await apriBanco(MEM.leggi('chiave-banco')); } finally { $('i-banco').disabled = false; } };
+$('i-banco').onclick = async () => { A.sveglia(); if (!chiaveQui) { $('b-parola').value = ''; $('b-errore').hidden = true; mostra('porta'); $('b-parola').focus(); return; } $('i-banco').disabled = true; try { await apriTavolo(MEM.leggi('chiave-banco')); } finally { $('i-banco').disabled = false; } };
 $('b-indietro').onclick = () => mostra('ingresso');
 $('porta').querySelector('form').onsubmit = async e => {
   e.preventDefault(); A.sveglia(); const b = $('b-apri'), t = $('b-parola').value; if (!t.trim()) return $('b-parola').focus(); b.disabled = true; b.textContent = 'Controllo…'; $('b-errore').hidden = true;
-  try { const k = await apriChiave(t, CHIAVE); if (!k) { $('b-errore').textContent = 'Parola d’ordine sbagliata. Controlla l’ordine delle parole.'; $('b-errore').hidden = false; $('b-parola').select(); return; } $('b-parola').value = ''; $('b-parola').blur(); chiaveQui = true; await apriBanco(k); } finally { b.disabled = false; b.textContent = 'Apri il tavolo'; }
+  try { const k = await apriChiave(t, CHIAVE); if (!k) { $('b-errore').textContent = 'Parola d’ordine sbagliata. Controlla l’ordine delle parole.'; $('b-errore').hidden = false; $('b-parola').select(); return; } $('b-parola').value = ''; $('b-parola').blur(); chiaveQui = true; await apriTavolo(k); } finally { b.disabled = false; b.textContent = 'Apri il tavolo'; }
 };
 $('i-gioca').onclick = () => $('i-entra').requestSubmit();
 $('i-entra').onsubmit = e => { e.preventDefault(); A.sveglia(); const c = $('i-codice').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 8) return avviso('Il codice ha 8 caratteri'); const m = MEM.leggi('persona'); persona({ titolo: 'Chi si siede?', ok: 'Siediti', nome: m?.nome, a: m?.a, indietro: () => mostra('ingresso'), fatto(nome, a) { MEM.scrivi('persona', { nome, a }); entra(c, nome, a); } }); };
@@ -75,24 +75,29 @@ $('persona').onsubmit = e => { e.preventDefault(); const n = nomeBuono($('p-nome
 const base = o => ({ T: null, linea: [0, 1], attivo: null, p: {}, storia: [], ultima: {}, m: -1, seme: null, promesse: {}, chat: [], kc: Date.now(), richiesta: null, animata: 0, occupata: false, visti: 0, arrivi: new Map(), prova: null, ...o });
 /** Il tavolo può essere stato lasciato aperto altrove. Ogni apertura prende un turno più alto: vince l'ultima, le altre si chiudono da sole. turno: [numero, chi, quando]. */
 const dopoDi = (a, b) => (a?.[0] || 0) - (b?.[0] || 0) || (a?.[2] || 0) - (b?.[2] || 0);
-async function apriBanco(segreto) {
-  const io = await identita(segreto); MEM.scrivi('chiave-banco', io.segreto); const g = base({ io, codice: io.codice }), qui = MEM.leggi('banco'), coda = []; let altrove = null, trovato = () => {};
+async function apriBanco(segreto, gia = null) {
+  const io = await identita(segreto); MEM.scrivi('chiave-banco', io.segreto); const g = base({ io, codice: io.codice }), qui = MEM.leggi('banco'), coda = []; let altrove = gia, trovato = () => {};
   const senti = {
     stato(id, d) { g.arrivi.set(id, Date.now()); if (g.banco) g.banco.ricevi(id, d); else coda.push([id, d]); }, visto: id => g.arrivi.set(id, Date.now()), linea(a, b) { g.linea = [a, b]; if (a && !g.banco) setTimeout(trovato, 1500); if (G === g) disegnaLato(); },
-    doppio(d, nuovo) {
+    doppio(d, nuovo, dalVivo) {
       if (d?.v !== 1 || !Array.isArray(d.turno)) return; if (!g.banco) { if (!altrove || dopoDi(d.turno, altrove.turno) > 0) altrove = d; if (qui?.turno?.[1] === d.turno[1]) trovato(); return; }
-      if (G !== g || d.turno[1] === g.turno[1]) return; if (d.turno[0] > g.turno[0] || (d.turno[0] === g.turno[0] && d.turno[1] > g.turno[1])) { esci(); $('motto').textContent = 'Hai aperto il banco su un altro dispositivo, quindi qui si è chiuso. Tocca «Sono il banco» per riportarlo qui.'; } else if (nuovo) g.rete.pubblica(pubblico());
+      if (G !== g || d.turno[1] === g.turno[1]) return; if (d.turno[0] > g.turno[0] || (d.turno[0] === g.turno[0] && d.turno[1] > g.turno[1])) { const tardi = !dalVivo && Date.now() - g.aperto < 25000; esci(); if (tardi) return void apriTavolo(segreto, d); /* un server lento ha consegnato solo ora il tavolo lasciato altrove: si riapre con quello */ $('motto').textContent = 'Hai aperto il banco su un altro dispositivo, quindi qui si è chiuso. Tocca «Sono il banco» per riportarlo qui.'; } else if (nuovo) g.rete.pubblica(pubblico());
     },
   };
-  avviso('Apro il tavolo'); try { const pronto = new Promise(k => { trovato = k; }); g.rete = await apriRete({ codice: io.codice, io, banco: true }, senti); if (!dentroClaude()) await Promise.race([pronto, dopo(4000)]); } catch (e) { console.warn(e); g.linea = [0, 0]; }
+  try { const pronto = new Promise(k => { trovato = k; }); g.rete = await apriRete({ codice: io.codice, io, banco: true }, senti); if (!dentroClaude()) await Promise.race([pronto, dopo(4000)]); } catch (e) { console.warn(e); g.linea = [0, 0]; }
   let salvato = qui && (qui.codice === io.codice ? qui : { S: qui.S, viste: qui.viste, richieste: qui.richieste }); if (altrove && dopoDi(altrove.turno, qui?.codice === io.codice ? qui.turno : null) > 0) { const { turno, ...S } = altrove; salvato = { S }; }
-  g.turno = [Math.max(qui?.turno?.[0] || 0, altrove?.turno[0] || 0) + 1, Math.random().toString(36).slice(2, 10), Date.now()]; G = g;
-  g.banco = creaBanco({ codice: io.codice, salvato, cambia: () => { if (G !== g) return; g.turno[2] = Date.now(); MEM.scrivi('banco', { ...g.banco.salva(), codice: io.codice, turno: g.turno }); g.rete?.pubblica(pubblico()); arriva(structuredClone(g.banco.S)); } });
+  g.turno = [Math.max(qui?.turno?.[0] || 0, altrove?.turno[0] || 0) + 1, Math.random().toString(36).slice(2, 10), Date.now()]; g.aperto = Date.now(); G = g;
+  g.banco = creaBanco({ codice: io.codice, salvato, cambia: () => { if (G !== g || !g.banco) return; /* chiuso mentre la pallina girava: il giro si paga già dentro creaBanco, prima che g.banco esista */ g.turno[2] = Date.now(); MEM.scrivi('banco', { ...g.banco.salva(), codice: io.codice, turno: g.turno }); g.rete?.pubblica(pubblico()); arriva(structuredClone(g.banco.S)); } });
   const locali = g.banco.S.o.filter(k => g.banco.S.G[k].l); g.attivo = locali[0] || null; mostra(null); pannello(stretto() ? null : 'gente');
   g.orologio = setInterval(() => g.banco.presenti(id => Date.now() - (g.arrivi.get(id) || 0) < 16000), 4000);
   luceAccesa(); if (g.banco.S.f === 'esito') await g.banco.nuovaMano(); else { arriva(structuredClone(g.banco.S)); g.rete?.pubblica(pubblico()); }
   for (const [id, d] of coda) if (G === g) g.banco.ricevi(id, d);
   if (!g.banco.S.o.length) { S3.auto('primo', 1.6); setTimeout(() => A.parla('benvenuti'), 700); }
+}
+const attendi = si => { const e = $('attendi'); if (e) e.hidden = !si; }; // chi ha ancora in memoria la pagina di prima non ha questo riquadro
+/** Apre il banco e, se qualcosa va storto, lo dice: un tasto che non fa niente non aiuta nessuno. */
+async function apriTavolo(segreto, gia) {
+  attendi(true); try { await apriBanco(segreto, gia); } catch (e) { console.error(e); const g = G; G = null; clearInterval(g?.orologio); g?.rete?.chiudi(false); mostra('ingresso'); $('motto').textContent = `Il tavolo non si è aperto. Ricarica la pagina e riprova. Se succede ancora, manda questa scritta a chi cura il gioco: ${e?.message || e}`; } finally { attendi(false); }
 }
 /** Quello che esce dal banco: tutto lo stato, tranne il seme ancora sigillato (che infatti non è in S). */
 const pubblico = () => ({ ...structuredClone(G.banco.S), turno: [...G.turno] });

@@ -17,7 +17,7 @@ Roulette europea in 3D per più persone: il banco apre il tavolo, ammette chi vu
 - **Puntate spiegate**: `js/cartellino.js` mostra numeri vincenti, × (posta compresa) e quanto torna, dagli stessi dati che pagano.
 
 ## Prove
-`node --test test/*.test.mjs` controlla regole, sorteggio, banco e pallina. `cd test && npm install`, poi `node test/partita.mjs cartella` gioca una mano con un banco e due telefoni; `rientro.mjs` prova uscite, rientri e cambio di dispositivo del banco; `foto.mjs` e `audio.mjs` registrano schermate e suono. Nelle prove `server.mjs` sostituisce tavolo e parola d'ordine con quelli finti di `test/proprietario-prova.js`.
+`node --test test/*.test.mjs` controlla regole, sorteggio, banco e pallina. `cd test && npm install`, poi `node test/partita.mjs cartella` gioca una mano con un banco e due telefoni; `rientro.mjs` prova uscite, rientri e cambio di dispositivo del banco; `riapre.mjs` prova che il banco si riapra sempre; `foto.mjs` e `audio.mjs` registrano schermate e suono. Nelle prove `server.mjs` sostituisce tavolo e parola d'ordine con quelli finti di `test/proprietario-prova.js`.
 
 ## Materiali di altri
 | Cosa | Autore | Licenza |

@@ -41,3 +41,4 @@ input:not([type=checkbox]){border-color:var(--riga);background:#fff;color:var(--
 #b-errore{color:var(--rosso)!important;font-weight:650}
 .regole li::before{color:#fff;border-color:#f6eed8}
 .tipo{display:flex;flex-direction:column}.tipo div{flex:1}
+#attendi{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(30,22,8,.35)}#attendi p{margin:0;display:flex;align-items:center;gap:14px;background:var(--carta);color:var(--testo);font-weight:700;font-size:18px;padding:18px 22px;border-radius:16px;box-shadow:0 20px 60px rgba(30,22,8,.35)}#attendi i{flex:none;width:24px;height:24px;border-radius:50%;border:5px dashed var(--rosso);animation:gira 2.4s linear infinite}@keyframes gira{to{rotate:1turn}}#attendi[hidden]{display:none}

@@ -45,12 +45,12 @@ const flusso = async (u, C) => new Uint8Array(await new Response(new Blob([u]).s
 const stringi = o => flusso(enc.encode(JSON.stringify(o)), CompressionStream), allarga = async u => JSON.parse(dec.decode(await flusso(u, DecompressionStream)));
 
 /** cb: stato(id, dati) · visto(id) · linea(collegati, totale). Il banco sente i giocatori, i giocatori sentono solo il banco. */
-/** Il banco sente anche sé stesso: così trova il tavolo lasciato aperto su un altro dispositivo. doppio(dati, r). */
+/** Il banco sente anche sé stesso: così trova il tavolo lasciato aperto su un altro dispositivo. doppio(dati, nuovo, dalVivo). */
 export async function apriRete({ codice, io, banco }, cb) {
   let r = 0, ultimo = null, coda = null, chiusa = false; const viste = new Map();
   const riceve = async (o, dalVivo) => {
     const m = await autentico(o, codice); if (!m || chiusa) return;
-    if (m.id === io.id) { if (banco && o.f !== ultimo?.f) { const nuovo = m.r > r; r = Math.max(r, m.r); cb.doppio?.(m.dati, nuovo); } return; }
+    if (m.id === io.id) { if (banco && o.f !== ultimo?.f) { const nuovo = m.r > r; r = Math.max(r, m.r); cb.doppio?.(m.dati, nuovo, dalVivo); } return; }
     if (m.banco === !!banco) return; if (dalVivo) cb.visto(m.id);
     if ((viste.get(m.id) ?? -1) >= m.r) return; viste.set(m.id, m.r); cb.stato(m.id, m.dati);
   };
