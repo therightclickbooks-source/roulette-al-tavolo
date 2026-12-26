@@ -45,10 +45,13 @@ const flusso = async (u, C) => new Uint8Array(await new Response(new Blob([u]).s
 const stringi = o => flusso(enc.encode(JSON.stringify(o)), CompressionStream), allarga = async u => JSON.parse(dec.decode(await flusso(u, DecompressionStream)));
 
 /** cb: stato(id, dati) · visto(id) · linea(collegati, totale). Il banco sente i giocatori, i giocatori sentono solo il banco. */
+/** Il banco sente anche sé stesso: così trova il tavolo lasciato aperto su un altro dispositivo. doppio(dati, r). */
 export async function apriRete({ codice, io, banco }, cb) {
   let r = 0, ultimo = null, coda = null, chiusa = false; const viste = new Map();
   const riceve = async (o, dalVivo) => {
-    const m = await autentico(o, codice); if (!m || chiusa || m.banco === !!banco || m.id === io.id) return; if (dalVivo) cb.visto(m.id);
+    const m = await autentico(o, codice); if (!m || chiusa) return;
+    if (m.id === io.id) { if (banco && o.f !== ultimo?.f) { const nuovo = m.r > r; r = Math.max(r, m.r); cb.doppio?.(m.dati, nuovo); } return; }
+    if (m.banco === !!banco) return; if (dalVivo) cb.visto(m.id);
     if ((viste.get(m.id) ?? -1) >= m.r) return; viste.set(m.id, m.r); cb.stato(m.id, m.dati);
   };
   const strada = dentroClaude() ? await reteClaude(codice, !!banco, riceve, cb) : await reteMqtt(codice, io.id, !!banco, riceve, cb, viste, () => ultimo);
@@ -68,10 +71,10 @@ async function reteMqtt(codice, id, banco, riceve, cb, viste, ultimo) {
   const decifra = async u => { try { return await allarga(new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, chiave, u.slice(12)))); } catch { return null; } };
   let chiusa = false;
   const locale = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('server');
-  const fili = (locale ? locale.split(',') : SERVER).map(url => new Filo(url, `${suo}/#`, {
+  const fili = (locale ? locale.split(',') : SERVER).map(url => new Filo(url, banco ? [`${suo}/#`, `${mio}/s/${id}`] : [`${suo}/#`], {
     aperto: async f => { linea(); if (ultimo()) f.invia(`${mio}/s/${id}`, await cifra(ultimo()), true); batti(); }, chiuso: () => linea(),
     arriva: async (tema, corpo, tenuto) => {
-      if (chiusa || !corpo.length) return; const o = await decifra(corpo); if (!o || typeof o !== 'object') return; const [tipo] = tema.slice(suo.length + 1).split('/');
+      if (chiusa || !corpo.length) return; const o = await decifra(corpo); if (!o || typeof o !== 'object') return; if (tema === `${mio}/s/${id}`) return riceve(o, !tenuto); const [tipo] = tema.slice(suo.length + 1).split('/');
       if (tipo === 's') return riceve(o, !tenuto);
       if (o.chiedi === id && ultimo()) return manda(`${mio}/s/${id}`, ultimo(), true);
       if (typeof o.p === 'string' && viste.has(o.p)) cb.visto(o.p);
@@ -89,9 +92,9 @@ async function reteMqtt(codice, id, banco, riceve, cb, viste, ultimo) {
   };
 }
 
-/** Client MQTT 3.1.1 ridotto all'osso: collegati, ascolta un tema, pubblica (QoS 0). */
+/** Client MQTT 3.1.1 ridotto all'osso: collegati, ascolta dei temi, pubblica (QoS 0). */
 export class Filo {
-  constructor(url, tema, cb) { Object.assign(this, { url, tema, cb, pronto: false, attesa: 1000, finito: false }); this.apri(); }
+  constructor(url, temi, cb) { Object.assign(this, { url, temi, cb, pronto: false, attesa: 1000, finito: false }); this.apri(); }
 
   apri() {
     clearTimeout(this.riprova);
@@ -136,7 +139,7 @@ export class Filo {
     const tipo = testa >> 4;
     if (tipo === 2) {
       if (p[1] !== 0) return this.ws.close();
-      this.ws.send(pacchetto(0x82, [0, 1, ...testo(this.tema), 0]));
+      this.ws.send(pacchetto(0x82, [0, 1, ...this.temi.flatMap(t => [...testo(t), 0])]));
     } else if (tipo === 9) {
       clearTimeout(this.limite);
       this.pronto = true; this.attesa = 1000;

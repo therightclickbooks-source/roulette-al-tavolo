@@ -6,6 +6,7 @@ const tipi = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2:
 export function sito(porta) {
   const s = http.createServer((q, r) => {
     let f = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (f.endsWith('/')) f += 'index.html';
+    if (f === '/js/proprietario.js') f = '/test/proprietario-prova.js'; // nelle prove il tavolo e la parola d'ordine sono finti
     const p = path.join(radice, f); if (!p.startsWith(radice) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); }
     r.writeHead(200, { 'content-type': tipi[p.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r);
   });

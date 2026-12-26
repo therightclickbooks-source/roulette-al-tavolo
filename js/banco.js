@@ -12,7 +12,7 @@ const ora = () => { const d = new Date(); return String(d.getHours()).padStart(2
 export const statoNuovo = () => ({ v: 1, m: 0, f: 'esito', h: '', G: {}, o: [], A: {}, b: [], z: [], ch: [], g: null });
 
 export function creaBanco({ codice, salvato, cambia, attesa = ms => new Promise(r => setTimeout(r, ms)) }) {
-  const S = salvato?.S?.v === 1 ? salvato.S : statoNuovo(); let seme = salvato?.seme || '', kc = Math.max(0, ...S.ch.map(x => x[0])), semi = {}, tutti = null, nl = 0; const chatViste = salvato?.viste || {}, richieste = salvato?.richieste || {};
+  const S = salvato?.S?.v === 1 ? salvato.S : statoNuovo(); let seme = salvato?.seme || '', kc = Math.max(0, ...S.ch.map(x => x[0])), semi = {}, tutti = null, nl = 0; const chatViste = salvato?.viste || {}, cieco = !!salvato && !salvato.viste, /* ripreso da un altro dispositivo: i messaggi già in chat non si riscrivono */ richieste = salvato?.richieste || {};
   const ok = () => cambia(S), di = (id, nome, t) => { S.ch.push([++kc, id, nome, t, ora()]); if (S.ch.length > 30) S.ch.shift(); };
   const colore = () => { const u = new Set(Object.values(S.G).map(g => g.c)); for (let i = 0; i < POSTI_TAVOLO; i++) { const k = (i + 1) % POSTI_TAVOLO; if (!u.has(k)) return k; } return 0; };
   const siede = (id, n, a, l) => { S.G[id] = { n, a: valido(a) ? a : '1-1-0-0-0-0-0-0', c: colore(), s: 0, r: 0, p: {}, u: null, l: l ? 1 : 0, on: 1 }; S.o.push(id); di('', '', `${n} si siede al tavolo`); };
@@ -29,6 +29,7 @@ export function creaBanco({ codice, salvato, cambia, attesa = ms => new Promise(
       let c = 0; if (!g.on) { g.on = 1; c = 1; } if (a && a !== g.a) { g.a = a; c = 1; }
       if ((S.f === 'puntate' || S.f === 'ultime') && d.m === S.m) { const p = pulisci(d.p, g.s); if (JSON.stringify(p) !== JSON.stringify(g.p)) { g.p = p; c = 1; } }
       if (S.f === 'chiusa' && d.m === S.m && /^[0-9a-f]{32}$/.test(d.x) && !semi[id]) { semi[id] = d.x; if (remoti().every(k => semi[k])) tutti?.(); }
+      if (cieco && !(id in chatViste)) chatViste[id] = Math.max(0, ...(Array.isArray(d.c) ? d.c : []).map(x => +x?.[0] || 0));
       for (const [k, t] of Array.isArray(d.c) ? d.c.slice(-5) : []) if (Number.isSafeInteger(k) && k > (chatViste[id] || 0)) { chatViste[id] = k; const x = testo(t, 200); if (x && !g.z) { di(id, g.n, x); c = 1; } }
       if (Array.isArray(d.q) && Number.isSafeInteger(d.q[0]) && d.q[0] > (richieste[id] || 0) && Number.isInteger(d.q[1]) && d.q[1] > 0) { richieste[id] = d.q[0]; g.q = Math.min(100000, d.q[1]); c = 1; }
       if (c) ok();
@@ -62,7 +63,7 @@ export function creaBanco({ codice, salvato, cambia, attesa = ms => new Promise(
       S.z.unshift(n); if (S.z.length > 24) S.z.pop(); S.f = 'esito'; ok();
     },
   };
-  if (salvato) { for (const g of Object.values(S.G)) if (!g.l) g.on = 0; S.A = {}; if (S.f === 'gira') B.arrivata(); else if (S.f === 'prepara') S.f = 'esito'; else if (S.f !== 'esito') S.f = 'puntate'; nl = S.o.filter(x => x[0] === 'l').length; }
+  if (salvato) { for (const g of Object.values(S.G)) if (!g.l) g.on = 0; S.A = {}; if (S.f === 'gira') B.arrivata(); else if (S.f === 'prepara') S.f = 'esito'; else if (S.f !== 'esito') S.f = seme ? 'puntate' : 'esito'; /* senza il seme promesso la mano non si può finire: se ne apre una nuova, le fiches puntate restano a chi le ha messe */ nl = S.o.filter(x => x[0] === 'l').length; }
   return B;
 }
 

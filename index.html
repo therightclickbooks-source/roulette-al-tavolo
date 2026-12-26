@@ -5,8 +5,9 @@
 <title>Roulette al tavolo</title>
 <meta name="claude:search" content="Gioco di roulette europea in 3D fotorealistico, con croupier animata, per più persone insieme. Il banco apre il tavolo, ammette i giocatori, assegna fiches virtuali e fa girare la pallina con un tasto; i giocatori creano un avatar, puntano sul tappeto verde e scrivono in chat. Fiches senza valore in denaro. Casinò, roulette, gioco da tavolo multigiocatore.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1c060a">
+<meta name="theme-color" content="#fcf8ee">
 <link rel="stylesheet" href="css/stile.css">
+<link rel="stylesheet" href="css/leggero.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-fase="carica">
@@ -27,14 +28,26 @@
 <main id="ingresso">
   <div class="insegna">
     <h1>Roulette</h1>
-    <p id="motto">Un tavolo vero, una croupier, gli amici intorno.</p>
+    <p id="motto">Il tavolo è pronto, mancano gli amici.</p>
     <div id="barra"><i></i></div>
     <div id="scelte" hidden>
-      <button id="i-banco" class="oro" hidden>Apri il tavolo</button>
-      <form id="i-entra"><label for="i-codice">Codice del tavolo</label><div><input id="i-codice" autocomplete="off" autocapitalize="characters" maxlength="9" placeholder="8 caratteri"><button class="chiaro">Entra</button></div></form>
+      <div class="porte">
+        <button id="i-gioca" class="porta prima"><span class="figura"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="8 4.6"/><circle cx="20" cy="20" r="8" fill="currentColor"/></svg></span><span><b>Gioco</b><small>Scelgo il mio avatar e mi siedo al tavolo</small></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button id="i-banco" class="porta" hidden><span class="figura"><svg viewBox="0 0 40 40"><path d="M6 15l7.500 6L20 9l6.500 12L34 15l-3 17H9Z" fill="currentColor"/></svg></span><span><b>Sono il banco</b><small>Apro il tavolo, invito gli amici e do le fiches</small></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <form id="i-entra" hidden><label for="i-codice">Codice del tavolo</label><div><input id="i-codice" autocomplete="off" autocapitalize="characters" maxlength="9" placeholder="8 caratteri"><button class="chiaro">Entra</button></div></form>
     </div>
     <p class="nota">Si gioca con fiches virtuali, senza valore in denaro.</p>
   </div>
+</main>
+
+<main id="porta" hidden>
+  <form class="foglio">
+    <h2>Area del banco</h2>
+    <p>Entra solo chi ha la parola d’ordine. La scrivi una volta: poi questo dispositivo ti riconosce da solo.</p>
+    <label for="b-parola">Parola d’ordine</label><input id="b-parola" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><p id="b-errore" role="alert" hidden></p>
+    <div class="fila"><button type="button" id="b-indietro" class="chiaro">Indietro</button><button id="b-apri" class="oro">Apri il tavolo</button></div>
+  </form>
 </main>
 
 <main id="persona" hidden>
@@ -51,7 +64,7 @@
 </main>
 
 <aside id="lato" hidden>
-  <div class="linguette"><button data-l="gente">Giocatori</button><button data-l="chat">Chat</button><button data-l="invita" id="l-invita">Invita</button><button data-l="regole">Regole</button><button id="l-chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="linguette"><button data-l="gente" id="l-gente">Giocatori</button><button data-l="chat">Chat</button><button data-l="invita" id="l-invita">Invita</button><button data-l="regole">Regole</button><button id="l-chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="pagina" id="t-gente"></div>
   <div class="pagina" id="t-chat"><div id="messaggi" aria-live="polite"></div><form id="scrivi"><input id="m-testo" maxlength="200" autocomplete="off" placeholder="Scrivi al tavolo"><button class="oro">Invia</button></form></div>
   <div class="pagina" id="t-invita"></div>
@@ -59,6 +72,7 @@
 </aside>
 
 <footer id="basso" hidden>
+  <div id="mie" aria-label="Le tue puntate" hidden></div>
   <div id="seduti"></div>
   <div id="io"></div>
   <div id="gettoni" role="radiogroup" aria-label="Valore della fiche"></div>

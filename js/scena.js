@@ -6,6 +6,7 @@ import { creaCilindro } from './cilindro.js';
 import { creaTavolo, TAPPETO, inX, inZ } from './tavolo.js';
 import { creaCroupier } from './croupier.js';
 import { casella } from './regole.js';
+import { STILE } from './stili.js';
 
 const CX = -6.65, CZ = -.1, MANO = 2.5; // centro del cilindro e angolo da cui parte la pallina
 const V = (x, y, z) => new T.Vector3(x, y, z), GIU = V(0, 1, 0), liscia = x => (x = Math.max(0, Math.min(1, x))) * x * (3 - 2 * x);
@@ -13,25 +14,25 @@ const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export async function creaScena(canvas, { avanza = () => {}, suono = () => {} } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = STILE.esp; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   const S = new T.Scene(), cam = new T.PerspectiveCamera(35, 1, .2, 200), L = new T.TextureLoader();
-  let fatti = 0; const TOT = 11, uno = x => { avanza(++fatti / TOT); return x; };
+  let fatti = 0; const TOT = 12, uno = x => { avanza(++fatti / TOT); return x; };
   const carica = (f, colore) => L.loadAsync(f).then(t => { if (colore) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return uno(t); });
-  const [hdr, legno, legnoN, pelleN, pannoN] = await Promise.all([binario('img/sala.json').then(b => { const q = new RGBELoader().parse(b), t = new T.DataTexture(q.data, q.width, q.height, T.RGBAFormat, q.type); t.colorSpace = T.LinearSRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.flipY = true; t.needsUpdate = true; return uno(t); }), carica('img/legno.jpg', 1), carica('img/legno-n.jpg'), carica('img/pelle-n.jpg'), carica('img/panno-n.jpg'), document.fonts.load('700 40px Bodoni'), document.fonts.load('500 40px Bodoni'), document.fonts.load('800 40px Figtree')]);
-  hdr.mapping = T.EquirectangularReflectionMapping; S.environment = hdr; S.background = hdr; S.backgroundBlurriness = .09; S.backgroundIntensity = .5; S.environmentIntensity = .5;
-  S.backgroundRotation.y = S.environmentRotation.y = 1.57;
+  const [fondo, hdr, legno, legnoN, pelleN, pannoN] = await Promise.all([carica(STILE.fondo, 1), binario(STILE.sala).then(b => { const q = new RGBELoader().parse(b), t = new T.DataTexture(q.data, q.width, q.height, T.RGBAFormat, q.type); t.colorSpace = T.LinearSRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.flipY = true; t.needsUpdate = true; return uno(t); }), carica('img/legno.jpg', 1), carica('img/legno-n.jpg'), carica('img/pelle-n.jpg'), carica('img/panno-n.jpg'), document.fonts.load('700 40px Bodoni'), document.fonts.load('500 40px Bodoni'), document.fonts.load('800 40px Figtree')]);
+  hdr.mapping = T.EquirectangularReflectionMapping; S.environment = hdr; fondo.mapping = T.EquirectangularReflectionMapping; S.background = fondo; S.environmentIntensity = STILE.amb;
+  S.backgroundRotation.y = S.environmentRotation.y = STILE.giro;
 
   const tavolo = creaTavolo({ legno, legnoN, pelleN, pannoN }), cil = creaCilindro({ legno, legnoN }); cil.position.set(CX, .02, CZ); S.add(tavolo, cil);
-  const cro = await creaCroupier('', carica); uno(); S.add(cro); cro.attaccaPapillon();
-  // tappeto a terra, che sfuma nella sala
-  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const c = cv.getContext('2d'), sf = c.createRadialGradient(256, 256, 60, 256, 256, 256); sf.addColorStop(0, 'rgba(255,255,255,1)'); sf.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sf; c.fillRect(0, 0, 512, 512);
-  const terra = new T.Mesh(new T.CircleGeometry(34, 48), new T.MeshStandardMaterial({ color: 0x4a1012, roughness: 1, transparent: true, alphaMap: new T.CanvasTexture(cv), envMapIntensity: .35 })); terra.rotation.x = -Math.PI / 2; terra.position.y = -7.8; terra.receiveShadow = true; S.add(terra);
+  const cro = await creaCroupier('modelli/', carica); uno(); S.add(cro); cro.attaccaPapillon();
+  // ombra morbida del tavolo sul pavimento
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const c = cv.getContext('2d'), sf = c.createRadialGradient(256, 256, 60, 256, 256, 256); sf.addColorStop(0, 'rgba(24,12,4,.62)'); sf.addColorStop(.45, 'rgba(24,12,4,.4)'); sf.addColorStop(1, 'rgba(24,12,4,0)'); c.fillStyle = sf; c.fillRect(0, 0, 512, 512);
+  const terra = new T.Mesh(new T.PlaneGeometry(44, 24), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false, toneMapped: false })); terra.rotation.x = -Math.PI / 2; terra.position.y = -7.82; S.add(terra);
 
   const luce = (col, I, p, m, ang, sfuma, ombra) => { const l = new T.SpotLight(col, I, 0, ang, sfuma); l.position.copy(p); l.target.position.copy(m); if (ombra) { l.castShadow = true; l.shadow.mapSize.set(ombra, ombra); l.shadow.camera.near = 6; l.shadow.camera.far = 40; l.shadow.bias = -.0004; l.shadow.normalBias = .02; l.shadow.radius = 5; } S.add(l, l.target); return l; };
-  luce(0xffe3bd, 1500, V(3.5, 21, 3.5), V(2.8, 0, -.8), .62, .95, 2048);
-  luce(0xffd9a6, 620, V(-10, 15, 7), V(CX, 0, CZ), .42, .8, 1024);
-  luce(0xffe6cc, 420, V(3.5, 12, 7), V(-1.35, 6.6, -6.2), .3, .9);
-  luce(0xffc98a, 300, V(-6, 12, -14), V(-1.35, 6, -6), .35, .9);
+  const B = STILE.luci; luce(...B[0], V(3.5, 21, 3.5), V(2.8, 0, -.8), .62, .95, 2048);
+  luce(...B[1], V(-10, 15, 7), V(CX, 0, CZ), .42, .8, 1024);
+  luce(...B[2], V(3.5, 12, 7), V(-1.35, 6.6, -6.2), .3, .9);
+  luce(...B[3], V(-6, 12, -14), V(-1.35, 6, -6), .35, .9);
 
   // ── inquadrature ──
   let W = 1, H = 1, ins = { l: 0, t: 0, r: 0, b: 0 }, verticale = false;

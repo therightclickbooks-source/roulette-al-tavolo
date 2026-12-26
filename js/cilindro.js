@@ -1,6 +1,7 @@
 // Il cilindro: vasca in legno laccato, rotore con le 37 caselle, pallina d'avorio. Unità: 1 = 10 cm.
 import * as T from 'three';
 import { CILINDRO, colore, dado } from './regole.js';
+import { STILE } from './stili.js';
 
 const PASSO = Math.PI * 2 / 37, R_PISTA = 3.53, R_CASELLA = 1.87, RB = .105;
 const giro = (punti, n = 148) => new T.LatheGeometry(punti.map(p => new T.Vector2(...p)), n);
@@ -23,11 +24,11 @@ export function creaCilindro(tex) {
   const add = (geo, mat, dove = g) => { const m = ombre(new T.Mesh(geo, mat)); dove.add(m); return m; };
 
   // vasca, dall'esterno verso l'interno
-  add(giro([[4.02, -.02], [4.14, .05], [4.2, .35], [4.2, .8], [4.14, 1.02], [4.02, 1.12], [3.9, 1.15]]), legno(9, .55, 0xb98a78));
+  add(giro([[4.02, -.02], [4.14, .05], [4.2, .35], [4.2, .8], [4.14, 1.02], [4.02, 1.12], [3.9, 1.15]]), legno(9, .55, STILE.legno));
   add(giro([[3.9, 1.15], [3.86, 1.165], [3.82, 1.15]]), ottone);
-  add(giro([[3.82, 1.15], [3.76, 1.14], [3.7, 1.04], [3.62, .945], [3.53, .9], [3.45, .86], [3.4, .83]]), legno(12, .3, 0xffd9b8, .3));
+  add(giro([[3.82, 1.15], [3.76, 1.14], [3.7, 1.04], [3.62, .945], [3.53, .9], [3.45, .86], [3.4, .83]]), legno(12, .3, STILE.cilindro, .3));
   add(giro([[3.4, .83], [3.375, .835], [3.36, .8]]), ottone);
-  add(giro([[3.36, .8], [2.96, .6], [2.56, .4]]), legno(10, .5, 0xd9a58c));
+  add(giro([[3.36, .8], [2.96, .6], [2.56, .4]]), legno(10, .5, STILE.cilindro));
   add(giro([[2.56, .4], [2.535, .41], [2.515, .37], [2.5, .2]]), ottone);
   const def = new T.OctahedronGeometry(1, 0);
   DEFLETTORI.forEach((a, i) => {
@@ -37,7 +38,7 @@ export function creaCilindro(tex) {
 
   // rotore: anello dei numeri
   const cv = document.createElement('canvas'); cv.width = 37 * 112; cv.height = 512; const c = cv.getContext('2d');
-  const TINTE = { rosso: ['#b3121d', '#8f0c16'], nero: ['#17161a', '#0c0b0e'], verde: ['#0b7a43', '#086035'] };
+  const TINTE = { rosso: [STILE.rosso, STILE.rosso], nero: [STILE.nero, STILE.nero], verde: [STILE.verde, STILE.verde] };
   CILINDRO.forEach((n, i) => {
     const x = i * 112, [a, b] = TINTE[colore(n)], s = c.createLinearGradient(0, 0, 0, 512); s.addColorStop(0, a); s.addColorStop(1, b); c.fillStyle = s; c.fillRect(x, 0, 113, 512);
     c.fillStyle = '#d8b25c'; c.fillRect(x - 2, 0, 4, 512); if (!i) c.fillRect(37 * 112 - 2, 0, 2, 512);

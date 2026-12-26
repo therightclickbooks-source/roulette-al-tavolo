@@ -5,8 +5,8 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 
 const V = () => new T.Vector3(), Q = () => new T.Quaternion();
 export async function creaCroupier(base, carica) {
-  const g = await new GLTFLoader().parseAsync(await binario(base + 'modelli/croupier.json'), base), m = g.scene; m.scale.setScalar(.1);
-  const [bc, bn, hc, hn, ci] = await Promise.all([carica('modelli/body-color.jpg', 1), carica('modelli/body-normal.jpg'), carica('modelli/head-color.jpg', 1), carica('modelli/head-normal.jpg'), carica('modelli/ciglia.png', 1)]);
+  const g = await new GLTFLoader().parseAsync(await binario(base + 'croupier.json'), base), m = g.scene; m.scale.setScalar(.1);
+  const [bc, bn, hc, hn, ci] = await Promise.all([carica(base + 'body-color.jpg', 1), carica(base + 'body-normal.jpg'), carica(base + 'head-color.jpg', 1), carica(base + 'head-normal.jpg'), carica(base + 'ciglia.png', 1)]);
   const mat = { f014_body: new T.MeshPhysicalMaterial({ map: bc, normalMap: bn, roughness: .72, sheen: .4, sheenRoughness: .5, sheenColor: 0x444450, envMapIntensity: .8 }), f014_head: new T.MeshPhysicalMaterial({ map: hc, normalMap: hn, normalScale: new T.Vector2(.8, .8), roughness: .5, sheen: .35, sheenRoughness: .45, sheenColor: 0xff9a70, specularIntensity: .6, envMapIntensity: .75 }), f014_opacity: new T.MeshStandardMaterial({ map: ci, transparent: true, alphaTest: .12, side: T.DoubleSide, roughness: .8, depthWrite: false }) };
   const O = {}; m.traverse(o => { if (o.isBone) O[o.name.replace('Bip01_', '')] = o; if (o.isMesh) { o.material = mat[o.material.name] || mat.f014_body; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (o.material === mat.f014_opacity) o.castShadow = false; } });
   const mix = new T.AnimationMixer(m), az = Object.fromEntries(g.animations.map(c => [c.name, mix.clipAction(c)]));
@@ -16,6 +16,9 @@ export async function creaCroupier(base, carica) {
   const ag = new T.ExtrudeGeometry(ala, { depth: .5, bevelEnabled: true, bevelSize: .22, bevelThickness: .28, bevelSegments: 5, curveSegments: 14 }); for (const s of [1, -1]) { const a = new T.Mesh(ag, nero); a.rotation.y = s > 0 ? -.12 : Math.PI + .12; a.position.z = s > 0 ? -.2 : .3; papi.add(a); } const nodo = new T.Mesh(new T.SphereGeometry(.62, 20, 14), nero); nodo.scale.set(.85, 1, .8); nodo.position.z = .25; papi.add(nodo); papi.traverse(o => { o.castShadow = true; });
 
   m.updateMatrixWorld(true);
+  // sorriso: angoli della bocca in su e in fuori, guance e palpebre appena alzate (spostamenti in decimetri, rispetto al viso)
+  const SORRISO = { RMouthCorner: [-.045, .075, -.03], LMouthCorner: [.045, .075, -.03], RCheek: [-.02, .05, .02], LCheek: [.02, .05, .02], RInnerEyebrow: [0, .03, 0], LInnerEyebrow: [0, .03, 0], MMiddleEyebrow: [0, .03, 0], ROuterEyebrow: [0, .045, 0], LOuterEyebrow: [0, .045, 0], REyeBlinkBottom: [0, .012, 0], LEyeBlinkBottom: [0, .012, 0], MUpperLip: [0, .012, -.01], RMouthBottom: [-.02, .02, -.01], LMouthBottom: [.02, .02, -.01] };
+  for (const [n, d] of Object.entries(SORRISO)) { const o = O[n]; if (!o) continue; const w = o.getWorldPosition(new T.Vector3()).add(new T.Vector3(...d).multiplyScalar(1.45)); o.position.copy(o.parent.worldToLocal(w)); }
   const riposo = {}; for (const k of ['MJaw', 'REyeBlinkTop', 'LEyeBlinkTop', 'RMouthCorner', 'LMouthCorner']) if (O[k]) riposo[k] = { p: O[k].position.clone(), q: O[k].quaternion.clone() };
 
   // braccia: due ossa che raggiungono un punto nello spazio

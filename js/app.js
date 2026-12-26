@@ -5,8 +5,10 @@ import { PARTI, casuale, valido, disegna, immagine } from './avatar.js';
 import { apriRete, identita, dentroClaude } from './rete.js';
 import { creaBanco, verifica, nomeBuono, POSTI_TAVOLO, ULTIME } from './banco.js';
 import { regole } from './regolamento.js';
-import { TAVOLO } from './proprietario.js';
+import { TAVOLO, CHIAVE } from './proprietario.js';
+import { apriChiave } from './parola.js';
 import * as A from './suoni.js';
+import { cartellino, miePuntate } from './cartellino.js';
 
 const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), it = n => n.toLocaleString('it-IT'), segno = n => (n > 0 ? '+' : n < 0 ? '−' : '') + it(Math.abs(n));
 const MEM = { leggi(k) { try { return JSON.parse(localStorage.getItem('roulette-' + k)); } catch { return null; } }, scrivi(k, v) { try { v === null ? localStorage.removeItem('roulette-' + k) : localStorage.setItem('roulette-' + k, JSON.stringify(v)); } catch { /* navigazione privata: si gioca lo stesso */ } } };
@@ -19,7 +21,7 @@ const faccia = (a, c) => `<span class="faccia" style="background:${COLORI[c]?.[1
 let S3 = null, G = null, gettone = 5;
 // G: { banco: motore o null, io, codice, T: stato mostrato, rete, linea, attivo: chi punta da qui, p: puntate mie, storia, ultima, m, seme, promesse, chat, richiesta, animata, visti }
 const stretto = () => innerWidth <= 860 || innerHeight <= 520;
-const schermi = ['ingresso', 'persona', 'attesa'];
+const schermi = ['ingresso', 'porta', 'persona', 'attesa'];
 function mostra(nome) { for (const s of schermi) $(s).hidden = s !== nome; document.body.dataset.fase = nome || 'gioco'; const g = !nome; $('alto').hidden = $('basso').hidden = !g; if (!g) $('lato').hidden = true; margini(); }
 function margini() {
   if (!S3) return; const g = document.body.dataset.fase === 'gioco', l = $('lato'), largo = !stretto();
@@ -36,19 +38,28 @@ addEventListener('resize', margini); new ResizeObserver(margini).observe($('bass
   S3.croupier.suona(A.livello); S3.avvia(); S3.automatica('sala', 0); $('barra').hidden = true; $('scelte').hidden = false; document.body.dataset.fase = 'ingresso'; margini(); await ingresso(); riprendi();
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.ROULETTE = { get G() { return G; }, get S3() { return S3; } };
 })();
-let puoBanco = false;
+const UNICO = dentroClaude() ? '' : TAVOLO; // il sito ha un tavolo solo, quello del proprietario
+let puoBanco = false, chiaveQui = false; // chiaveQui: questo dispositivo è già del banco, non serve la parola d'ordine
 async function ingresso() {
   const chiave = MEM.leggi('chiave-banco'), h = decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (dentroClaude()) { const u = await window.claude.use('user').catch(() => null); puoBanco = (await u?.isOwner().catch(() => false)) ?? false; }
-  else puoBanco = !TAVOLO || (chiave && (await identita(chiave)).codice === TAVOLO);
-  $('i-banco').hidden = !puoBanco; $('i-banco').textContent = MEM.leggi('banco') ? 'Riapri il tuo tavolo' : 'Apri il tavolo';
-  if (TAVOLO) { $('i-entra').querySelector('label').hidden = $('i-codice').hidden = true; $('i-codice').value = TAVOLO; }
-  if (/^[A-Z2-9]{8}$/.test(h)) { $('i-codice').value = h; $('motto').textContent = 'Sei invitato a un tavolo: entra e scegli il tuo avatar.'; }
-  else if (!puoBanco && !TAVOLO) $('motto').textContent = 'Per sederti serve il codice che ti ha dato il banco.';
+  else { puoBanco = true; chiaveQui = !UNICO || !!(chiave && (await identita(chiave)).codice === UNICO); }
+  if (dentroClaude()) chiaveQui = puoBanco;
+  $('i-banco').hidden = !puoBanco;
+  if (UNICO) $('i-codice').value = UNICO;
+  else if (/^[A-Z2-9]{8}$/.test(h)) { $('i-codice').value = h; $('motto').textContent = 'Sei invitato a un tavolo: entra e scegli il tuo avatar.'; }
+  else if (!puoBanco) $('motto').textContent = 'Per sederti serve il codice che ti ha dato il banco.';
+  const scrive = !UNICO && !$('i-codice').value; $('i-entra').hidden = !scrive; $('i-gioca').hidden = scrive;
 }
 /** Chi era seduto e riapre il link torna al suo posto da solo, senza riscrivere niente. Vale finché non si alza di sua volontà o il banco lo espelle. */
-function riprendi() { const c = MEM.leggi('ultimo'), m = MEM.leggi('persona'), h = $('i-codice').value; if (!c || !m?.nome || !valido(m.a) || (h && h !== c)) return; entra(c, m.nome, m.a, true); }
-$('i-banco').onclick = async () => { A.sveglia(); $('i-banco').disabled = true; try { await apriBanco(); } finally { $('i-banco').disabled = false; } };
+function riprendi() { const c = MEM.leggi('ultimo'), m = MEM.leggi('persona'), h = $('i-codice').value; if (!c || !m?.nome || !valido(m.a) || (!UNICO && h && h !== c) || (UNICO && chiaveQui)) return; entra(UNICO || c, m.nome, m.a, true); }
+$('i-banco').onclick = async () => { A.sveglia(); if (!chiaveQui) { $('b-parola').value = ''; $('b-errore').hidden = true; mostra('porta'); $('b-parola').focus(); return; } $('i-banco').disabled = true; try { await apriBanco(MEM.leggi('chiave-banco')); } finally { $('i-banco').disabled = false; } };
+$('b-indietro').onclick = () => mostra('ingresso');
+$('porta').querySelector('form').onsubmit = async e => {
+  e.preventDefault(); A.sveglia(); const b = $('b-apri'), t = $('b-parola').value; if (!t.trim()) return $('b-parola').focus(); b.disabled = true; b.textContent = 'Controllo…'; $('b-errore').hidden = true;
+  try { const k = await apriChiave(t, CHIAVE); if (!k) { $('b-errore').textContent = 'Parola d’ordine sbagliata. Controlla l’ordine delle parole.'; $('b-errore').hidden = false; $('b-parola').select(); return; } $('b-parola').value = ''; $('b-parola').blur(); chiaveQui = true; await apriBanco(k); } finally { b.disabled = false; b.textContent = 'Apri il tavolo'; }
+};
+$('i-gioca').onclick = () => $('i-entra').requestSubmit();
 $('i-entra').onsubmit = e => { e.preventDefault(); A.sveglia(); const c = $('i-codice').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 8) return avviso('Il codice ha 8 caratteri'); const m = MEM.leggi('persona'); persona({ titolo: 'Chi si siede?', ok: 'Siediti', nome: m?.nome, a: m?.a, indietro: () => mostra('ingresso'), fatto(nome, a) { MEM.scrivi('persona', { nome, a }); entra(c, nome, a); } }); };
 
 // ───────── avatar ─────────
@@ -62,17 +73,29 @@ $('persona').onsubmit = e => { e.preventDefault(); const n = nomeBuono($('p-nome
 
 // ───────── collegamento ─────────
 const base = o => ({ T: null, linea: [0, 1], attivo: null, p: {}, storia: [], ultima: {}, m: -1, seme: null, promesse: {}, chat: [], kc: Date.now(), richiesta: null, animata: 0, occupata: false, visti: 0, arrivi: new Map(), prova: null, ...o });
-async function apriBanco() {
-  const io = await identita(MEM.leggi('chiave-banco')); MEM.scrivi('chiave-banco', io.segreto); const g = G = base({ io, codice: io.codice });
-  g.banco = creaBanco({ codice: io.codice, salvato: MEM.leggi('banco'), cambia: () => { if (G !== g) return; MEM.scrivi('banco', g.banco.salva()); g.rete?.pubblica(pubblico()); arriva(structuredClone(g.banco.S)); } });
+/** Il tavolo può essere stato lasciato aperto altrove. Ogni apertura prende un turno più alto: vince l'ultima, le altre si chiudono da sole. turno: [numero, chi, quando]. */
+const dopoDi = (a, b) => (a?.[0] || 0) - (b?.[0] || 0) || (a?.[2] || 0) - (b?.[2] || 0);
+async function apriBanco(segreto) {
+  const io = await identita(segreto); MEM.scrivi('chiave-banco', io.segreto); const g = base({ io, codice: io.codice }), qui = MEM.leggi('banco'), coda = []; let altrove = null, trovato = () => {};
+  const senti = {
+    stato(id, d) { g.arrivi.set(id, Date.now()); if (g.banco) g.banco.ricevi(id, d); else coda.push([id, d]); }, visto: id => g.arrivi.set(id, Date.now()), linea(a, b) { g.linea = [a, b]; if (a && !g.banco) setTimeout(trovato, 1500); if (G === g) disegnaLato(); },
+    doppio(d, nuovo) {
+      if (d?.v !== 1 || !Array.isArray(d.turno)) return; if (!g.banco) { if (!altrove || dopoDi(d.turno, altrove.turno) > 0) altrove = d; if (qui?.turno?.[1] === d.turno[1]) trovato(); return; }
+      if (G !== g || d.turno[1] === g.turno[1]) return; if (d.turno[0] > g.turno[0] || (d.turno[0] === g.turno[0] && d.turno[1] > g.turno[1])) { esci(); $('motto').textContent = 'Hai aperto il banco su un altro dispositivo, quindi qui si è chiuso. Tocca «Sono il banco» per riportarlo qui.'; } else if (nuovo) g.rete.pubblica(pubblico());
+    },
+  };
+  avviso('Apro il tavolo'); try { const pronto = new Promise(k => { trovato = k; }); g.rete = await apriRete({ codice: io.codice, io, banco: true }, senti); if (!dentroClaude()) await Promise.race([pronto, dopo(4000)]); } catch (e) { console.warn(e); g.linea = [0, 0]; }
+  let salvato = qui && (qui.codice === io.codice ? qui : { S: qui.S, viste: qui.viste, richieste: qui.richieste }); if (altrove && dopoDi(altrove.turno, qui?.codice === io.codice ? qui.turno : null) > 0) { const { turno, ...S } = altrove; salvato = { S }; }
+  g.turno = [Math.max(qui?.turno?.[0] || 0, altrove?.turno[0] || 0) + 1, Math.random().toString(36).slice(2, 10), Date.now()]; G = g;
+  g.banco = creaBanco({ codice: io.codice, salvato, cambia: () => { if (G !== g) return; g.turno[2] = Date.now(); MEM.scrivi('banco', { ...g.banco.salva(), codice: io.codice, turno: g.turno }); g.rete?.pubblica(pubblico()); arriva(structuredClone(g.banco.S)); } });
   const locali = g.banco.S.o.filter(k => g.banco.S.G[k].l); g.attivo = locali[0] || null; mostra(null); pannello(stretto() ? null : 'gente');
-  try { g.rete = await apriRete({ codice: io.codice, io, banco: true }, { stato(id, d) { g.arrivi.set(id, Date.now()); g.banco.ricevi(id, d); }, visto: id => g.arrivi.set(id, Date.now()), linea(a, b) { g.linea = [a, b]; if (G === g) disegnaLato(); } }); } catch (e) { console.warn(e); g.linea = [0, 0]; }
   g.orologio = setInterval(() => g.banco.presenti(id => Date.now() - (g.arrivi.get(id) || 0) < 16000), 4000);
   luceAccesa(); if (g.banco.S.f === 'esito') await g.banco.nuovaMano(); else { arriva(structuredClone(g.banco.S)); g.rete?.pubblica(pubblico()); }
+  for (const [id, d] of coda) if (G === g) g.banco.ricevi(id, d);
   if (!g.banco.S.o.length) { S3.auto('primo', 1.6); setTimeout(() => A.parla('benvenuti'), 700); }
 }
 /** Quello che esce dal banco: tutto lo stato, tranne il seme ancora sigillato (che infatti non è in S). */
-const pubblico = () => structuredClone(G.banco.S);
+const pubblico = () => ({ ...structuredClone(G.banco.S), turno: [...G.turno] });
 async function entra(codice, nome, a, torna) {
   MEM.scrivi('ultimo', codice);
   const io = await identita(MEM.leggi('chiave')); MEM.scrivi('chiave', io.segreto); const g = G = base({ io, codice, nome, a, torna, attivo: io.id }); mostra('attesa'); $('a-regole').innerHTML = regole(); $('a-volto').innerHTML = disegna(a); $('a-volto').className = 'respira'; disegnaAttesa();
@@ -133,12 +156,13 @@ function disegnaTavolo() {
   const g = G, T = g.T; if (g.occupata) return; const L = giocatori(T); S3.puntate(T.f === 'esito' ? [] : L, () => A.fiche());
   const dati = T.o.map(id => { const q = T.G[id], im = immagine(q.a); if (!im.i.complete || !im.i.naturalWidth) im.pronta.then(() => { if (G === g && !im.fatto) { im.fatto = 1; disegnaTavolo(); } }); return { id, nome: q.n, av: q.a, saldo: q.s - (T.f === 'esito' ? 0 : R.totale(mie(id))), c: q.c, img: im.i.complete && im.i.naturalWidth ? im.i : null, attivo: id === g.attivo }; }); S3.posti(dati);
 }
-function disegnaAlto() { const T = G.T; if (!G.occupata || G.occupata === 'paga') $('storia').innerHTML = T.z.slice(0, 16).map(pillola).join(''); $('nuovi').hidden = !G.visti && !(G.banco && Object.keys(T.A).length); $('nuovi').textContent = G.visti + (G.banco ? Object.keys(T.A).length + T.o.filter(k => T.G[k].q).length : 0); }
+function disegnaAlto() { const T = G.T; if (!G.occupata || G.occupata === 'paga') { $('storia').innerHTML = T.z.slice(0, 16).map(pillola).join(''); S3.storico(T.z); } $('nuovi').hidden = !G.visti && !(G.banco && Object.keys(T.A).length); $('nuovi').textContent = G.visti + (G.banco ? Object.keys(T.A).length + T.o.filter(k => T.G[k].q).length : 0); }
 function disegnaBasso() {
   const g = G, T = g.T; if (!T) return; const q = T.G[g.attivo], aperto = T.f === 'puntate' || T.f === 'ultime', p = q ? mie(g.attivo) : {}, tot = aperto || g.occupata || T.f === 'chiusa' ? R.totale(p) : 0, resta = q ? q.s - (T.f === 'esito' ? (g.occupata && q.u ? q.u[1] : 0) : tot) : 0, /* finché si paga, il saldo resta quello di prima */ locali = g.banco ? T.o.filter(k => T.G[k].l) : [];
   $('seduti').hidden = locali.length < 2; $('seduti').innerHTML = locali.length > 1 ? locali.map(k => `<button data-k="${k}" aria-pressed="${k === g.attivo}" title="${esc(T.G[k].n)}">${faccia(T.G[k].a, T.G[k].c)}</button>`).join('') : '';
   $('io').innerHTML = q ? `<b>${it(resta)}</b><span>${g.banco ? esc(q.n) : 'fiches'}${tot ? `, ${it(tot)} sul tappeto` : ''}</span>${g.banco ? '' : `<button id="chiedi">${q.q || g.richiesta ? 'Richiesta inviata' : 'Chiedi fiches'}</button>`}` : g.banco ? `<b>Banco</b><span>${T.o.length ? `${T.o.length} al tavolo` : 'Nessun giocatore'}</span>` : '';
   const c = COLORI[q?.c ?? 1]; $('gettoni').hidden = $('mosse').hidden = !q; $('gettoni').innerHTML = R.GETTONI.map(v => `<button class="gett" role="radio" aria-checked="${v === gettone}" data-v="${v}" style="--c:${c[1]}" ${resta < v || !aperto ? 'disabled' : ''}>${v}</button>`).join('');
+  $('mie').innerHTML = q && tot ? miePuntate(p, R.POSTI) : ''; $('mie').hidden = !q || !tot;
   const u = g.ultima[g.attivo]; $('m-annulla').disabled = !aperto || !g.storia.length; $('m-togli').disabled = !aperto || !tot; $('m-ripeti').disabled = !aperto || !u || !!tot || R.totale(u) > resta; $('m-doppio').disabled = !aperto || !tot || tot > resta;
   const b = $('gira'); b.hidden = !g.banco; if (g.banco) { const [t, s, on] = !T.o.length ? ['Gira', 'fai sedere qualcuno', 0] : T.f === 'puntate' && !g.occupata ? ['Gira', matchMedia('(hover:hover)').matches ? 'tasto spazio' : 'lancia la pallina', 1] : T.f === 'ultime' ? ['Ultime puntate', '', 0] : T.f === 'esito' && !g.occupata ? ['Nuova mano', `parte da sola tra ${g.resta ?? 14}`, 1] : ['In gioco', '', 0]; b.firstElementChild.textContent = t; b.lastElementChild.textContent = s; b.disabled = !on; }
 }
@@ -149,7 +173,7 @@ function disegnaLato() {
   if (l === 'gente') {
     if (document.activeElement?.closest('#t-gente') && document.activeElement.tagName === 'INPUT') return; // non cancellare quello che il banco sta scrivendo
     const at = Object.entries(T.A), nascosto = g.occupata && T.f === 'esito', rid = g.occupata ? null : 1;
-    let h = g.banco && at.length ? `<div class="titoletto">Chiedono di sedersi</div>` + at.map(([id, a]) => { const era = g.banco.lasciato(id); return `<div class="pers bussa">${faccia(a.a)}<strong>${esc(a.n)}</strong><span><button class="oro" data-f="ammetti" data-id="${id}">${era ? 'Nuovo posto' : 'Ammetti'}</button> <button data-f="rifiuta" data-id="${id}" aria-label="Rifiuta ${esc(a.n)}">No</button></span>${era ? `<button class="oro torna" data-f="ridai" data-id="${id}" data-q="${era}">Ridai il suo posto, ${it(T.G[era].s)} fiches</button>` : ''}</div>`; }).join('') : '';
+    let h = g.banco ? `<div class="invita"><b>Invita al tavolo</b><div><button class="oro" data-f="manda">WhatsApp</button><button class="chiaro" data-f="copia">Copia link</button><button class="chiaro" data-f="qr">QR</button></div></div>` : ''; h += g.banco && at.length ? `<div class="titoletto">Chiedono di sedersi</div>` + at.map(([id, a]) => { const era = g.banco.lasciato(id); return `<div class="pers bussa">${faccia(a.a)}<strong>${esc(a.n)}</strong><span><button class="oro" data-f="ammetti" data-id="${id}">${era ? 'Nuovo posto' : 'Ammetti'}</button> <button data-f="rifiuta" data-id="${id}" aria-label="Rifiuta ${esc(a.n)}">No</button></span>${era ? `<button class="oro torna" data-f="ridai" data-id="${id}" data-q="${era}">Ridai il suo posto, ${it(T.G[era].s)} fiches</button>` : ''}</div>`; }).join('') : '';
     h += `<div class="titoletto">${T.o.length ? `Al tavolo, ${T.o.length} di ${POSTI_TAVOLO}` : 'Il tavolo è vuoto'}</div>`;
     h += T.o.map(id => { const q = T.G[id], d = q.s - q.r, s = nascosto ? '…' : it(q.s - (T.f === 'esito' ? 0 : R.totale(mie(id)))), ap = g.banco && apertoCassa === id;
       return `<div class="scheda ${ap ? 'aperta' : ''}"><${g.banco ? `button data-f="apri" data-id="${id}"` : 'div'} class="pers ${q.on ? '' : 'via'}">${faccia(q.a, q.c)}<span><strong>${esc(q.n)}${id === g.io.id ? ' (tu)' : ''}</strong><small>${q.on ? q.l ? 'su questo schermo' : R.totale(mie(id)) && T.f !== 'esito' ? it(R.totale(mie(id))) + ' sul tappeto' : 'al tavolo' : 'non collegato'}${q.z ? ', chat spenta' : ''}</small></span><span class="soldi"><b>${s}</b>${nascosto ? '' : `<span class="${d > 0 ? 'su' : d < 0 ? 'giu' : ''}">${d ? segno(d) : 'in pari'}</span>`}</span></${g.banco ? 'button' : 'div'}>` +
@@ -165,14 +189,14 @@ function disegnaLato() {
   } else if (l === 'invita' && g.banco) {
     const c = dentroClaude(), k = g.codice, stato = g.linea[0] ? 'Tavolo aperto: chi entra compare nei Giocatori.' : g.linea[1] ? 'Mi sto collegando a internet.' : 'Collegamento non disponibile: puoi giocare con tutti su questo schermo.', f = k + g.linea[0] + g.linea[1]; if ($('t-invita').dataset.f === f) return; $('t-invita').dataset.f = f;
     let qr = ''; if (!c && window.qrcode) { const q = qrcode(0, 'M'); q.addData(link()); q.make(); qr = `<div class="qr">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>`; }
-    $('t-invita').innerHTML = `<p>${c ? 'Gli altri aprono questa stessa pagina e scrivono il codice.' : 'Fai inquadrare il QR oppure manda il link.'}</p><div class="codice">${k.slice(0, 4)} ${k.slice(4)}</div>${qr}<div class="fila"><button class="oro" data-f="copia">${c ? 'Copia il codice' : 'Copia il link'}</button>${c ? '' : '<button class="chiaro" data-f="manda">Manda su WhatsApp</button>'}</div><p>${stato}</p><p>Nessuno si siede finché non tocchi «Ammetti».</p>`;
+    $('t-invita').innerHTML = `<p>${c ? 'Gli altri aprono questa stessa pagina e scrivono il codice.' : 'Fai inquadrare il QR oppure manda il link.'}</p>${UNICO ? '' : `<div class="codice">${k.slice(0, 4)} ${k.slice(4)}</div>`}${qr}<div class="fila"><button class="oro" data-f="copia">${c ? 'Copia il codice' : 'Copia il link'}</button>${c ? '' : '<button class="chiaro" data-f="manda">Manda su WhatsApp</button>'}</div><p>${stato}</p><p>Nessuno si siede finché non tocchi «Ammetti».</p>`;
   }
 }
-const link = () => location.origin + location.pathname.replace(/index\.html$/, '') + '#' + G.codice;
+const link = () => location.origin + location.pathname.replace(/index\.html$/, '') + (UNICO ? '' : '#' + G.codice);
 function tabellone(T, lista) {
   const g = G, n = T.g.n, ora = g.T, righe = lista.map(q => ({ id: q.id, t: R.totale(q.p), w: R.incasso(q.p, n) })).filter(x => ora.G[x.id]).sort((a, b) => (b.w - b.t) - (a.w - a.t));
   const v = g.prova, pr = v === true ? 'Sorteggio controllato: il codice sigillato prima delle puntate è lo stesso che ha dato il numero.' : v === false ? 'Attenzione: il codice svelato non corrisponde a quello sigillato prima delle puntate.' : 'Sei arrivato a mano iniziata: questo sorteggio non lo posso controllare.';
-  $('esito').innerHTML = `<header>${pillola(n)}<div><h2>${R.annuncio(n)}</h2></div><button data-f="chiudi">Chiudi</button></header>${righe.length ? `<table><thead><tr><th>Giocatore</th><th>Puntato</th><th>Incassato</th><th>Mano</th><th>Fiches</th></tr></thead><tbody>${righe.map(x => { const q = ora.G[x.id], d = x.w - x.t; return `<tr><td><span>${faccia(q.a, q.c)}${esc(q.n)}</span></td><td>${it(x.t)}</td><td>${it(x.w)}</td><td class="netto ${d > 0 ? 'su' : d < 0 ? 'giu' : ''}">${x.t ? segno(d) || '0' : '–'}</td><td>${it(q.s)}</td></tr>`; }).join('')}</tbody></table>` : ''}<p class="prova">${pr}</p><details><summary>Vedi i codici</summary>Impronta: ${esc(g.promesse[T.m] || '–')}<br>Segreto: ${esc(T.g.x)}<br>Codici dei telefoni: ${esc(Object.values(T.g.y).join(', ') || 'nessuno')}</details>`;
+  $('esito').innerHTML = `<header>${pillola(n)}<div><h2>${R.annuncio(n)}</h2></div><button data-f="chiudi">Chiudi</button></header>${righe.length ? `<table><thead><tr><th>Giocatore</th><th>Puntato</th><th>Tornato</th><th>Mano</th><th>Fiches</th></tr></thead><tbody>${righe.map(x => { const q = ora.G[x.id], d = x.w - x.t; return `<tr><td><span>${faccia(q.a, q.c)}${esc(q.n)}</span></td><td>${it(x.t)}</td><td>${it(x.w)}</td><td class="netto ${d > 0 ? 'su' : d < 0 ? 'giu' : ''}">${x.t ? segno(d) || '0' : '–'}</td><td>${it(q.s)}</td></tr>`; }).join('')}</tbody></table>` : ''}<p class="prova">${pr}</p><details><summary>Vedi i codici</summary>Impronta: ${esc(g.promesse[T.m] || '–')}<br>Segreto: ${esc(T.g.x)}<br>Codici dei telefoni: ${esc(Object.values(T.g.y).join(', ') || 'nessuno')}</details>`;
   $('esito').hidden = false; const alto = $('esito').offsetHeight, libero = innerHeight - $('basso').offsetHeight - 10; $('esito').style.top = Math.max($('alto').offsetHeight + 6, libero - alto) + 'px';
 }
 
@@ -183,7 +207,7 @@ function cambia(nuove, ricorda = true) {
   if (g.banco) g.banco.punta(g.attivo, nuove); else { g.p = R.pulisci(nuove, q.s); invia(); disegnaTavolo(); disegnaBasso(); disegnaLato(); } return true;
 }
 const punta = id => { const p = { ...mie(G.attivo) }; p[id] = (p[id] || 0) + gettone; return cambia(p); };
-function mira(p, x, y) { if (!p) { S3?.mira(null); $('mira').hidden = true; return; } const q = G.T.G[G.attivo], gia = mie(G.attivo)[p.id]; S3.mira(p, q?.c, gettone); $('mira').innerHTML = `${p.nome}<small>paga ${p.paga} a 1${gia ? `, già ${it(gia)}` : ''}</small>`; $('mira').hidden = false; const w = $('mira').offsetWidth / 2 + 8; $('mira').style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; $('mira').style.top = Math.max(64, y - 44) + 'px'; }
+function mira(p, x, y) { if (!p) { S3?.mira(null); $('mira').hidden = true; return; } const q = G.T.G[G.attivo], gia = mie(G.attivo)[p.id]; S3.mira(p, q?.c, gettone); $('mira').innerHTML = cartellino(p, gettone, gia || 0); $('mira').hidden = false; const c = $('mira'), w = c.offsetWidth, h = c.offsetHeight, sotto = innerHeight - $('basso').offsetHeight - 14, su = $('alto').offsetHeight + 4, lato = innerWidth > 760; /* di fianco al dito se c'è posto, altrimenti nella metà opposta del tavolo: i numeri accesi restano in vista */ c.style.left = (lato && $('lato').hidden && S3.piano === 'tavolo' ? Math.min(innerWidth * .19, x - 90) - w / 2 : lato ? x + 70 + w < innerWidth - 8 ? x + 70 : x - 70 - w : Math.max(8, Math.min(innerWidth - w - 8, x - w / 2))) + 'px'; c.style.top = (lato ? Math.max(su, Math.min(sotto - h, y - h / 2)) : y - h - 56 > su ? y - h - 56 : Math.min(sotto - h, y + 64)) + 'px'; }
 const puoPuntare = () => G?.T && document.body.dataset.fase === 'gioco' && !G.occupata && (G.T.f === 'puntate' || G.T.f === 'ultime') && G.T.G[G.attivo];
 let preso = null; const cv = $('scena');
 cv.addEventListener('pointerdown', e => { A.sveglia(); $('menu-regia').hidden = $('menu-audio').hidden = true; if (!puoPuntare()) return; clearTimeout(G.verso); if (S3.piano !== 'tavolo' && !S3.scelto) { S3.auto('tavolo', .7); return; } preso = e.pointerId; cv.setPointerCapture(preso); mira(S3.sotto(e.clientX, e.clientY), e.clientX, e.clientY); });
@@ -208,7 +232,7 @@ const AZIONI = {
   dai: (id, q) => { if (G.banco.carica(id, +q)) A.paga(); }, daiN: id => { const n = Math.trunc(+$('quante').value.replace(/\D/g, '')); $('quante').blur(); if (n) AZIONI.dai(id, n); }, togliN: id => { const n = Math.trunc(+$('quante').value.replace(/\D/g, '')); $('quante').blur(); if (n && !G.banco.carica(id, -n)) avviso('Non ha fiches libere da ritirare'); },
   ignora: id => G.banco.ignora(id), silenzia: id => G.banco.silenzia(id), espelli: id => { if (G.sicuro !== id) { G.sicuro = id; return; } G.sicuro = null; if (G.attivo === id) G.attivo = G.T.o.find(k => k !== id && G.T.G[k].l) || null; G.banco.espelli(id); },
   aggiungi: () => persona({ titolo: 'Nuovo giocatore', ok: 'Fai sedere', indietro: () => { mostra(null); pannello('gente'); }, fatto(n, a) { mostra(null); pannello('gente'); const id = G.banco.aggiungi(n, a); if (id) { G.attivo = id; apertoCassa = id; A.parla('nuovo'); if (S3.piano === 'primo' || S3.piano === 'sala') S3.auto('tavolo', 1.6); arriva(structuredClone(G.banco.S)); } } }),
-  alzati: esci, copia: async () => { const t = dentroClaude() ? G.codice : link(); try { await navigator.clipboard.writeText(t); avviso('Copiato'); } catch { avviso(t); } }, manda: () => window.open('https://wa.me/?text=' + encodeURIComponent('Ti aspetto al tavolo della roulette: ' + link()), '_blank', 'noopener'),
+  qr: () => pannello('invita'), alzati: esci, copia: async () => { const t = dentroClaude() ? G.codice : link(); try { await navigator.clipboard.writeText(t); avviso('Copiato'); } catch { avviso(t); } }, manda: () => window.open('https://wa.me/?text=' + encodeURIComponent('Ti aspetto al tavolo della roulette: ' + link()), '_blank', 'noopener'),
 };
 $('lato').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b || b.disabled) return; AZIONI[b.dataset.f](b.dataset.id, b.dataset.q); disegnaLato(); });
 $('lato').querySelector('.linguette').onclick = e => { const b = e.target.closest('button[data-l]'); if (b) pannello(b.dataset.l); }; $('l-chiudi').onclick = () => pannello(null);
