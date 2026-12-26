@@ -1,0 +1,2 @@
+// Luce della sala e croupier viaggiano come testo dentro un .json: i formati .hdr e .glb non arrivano a chi apre un link pubblico.
+export async function binario(f) { const r = await fetch(f); if (!r.ok) throw new Error('Non riesco a scaricare ' + f); const t = atob((await r.json()).base64), u = new Uint8Array(t.length); for (let i = 0; i < u.length; i++) u[i] = t.charCodeAt(i); return u.buffer; }

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Roulette al tavolo</title>
+<meta name="claude:search" content="Gioco di roulette europea in 3D fotorealistico, con croupier animata, per più persone insieme. Il banco apre il tavolo, ammette i giocatori, assegna fiches virtuali e fa girare la pallina con un tasto; i giocatori creano un avatar, puntano sul tappeto verde e scrivono in chat. Fiches senza valore in denaro. Casinò, roulette, gioco da tavolo multigiocatore.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1c060a">
+<link rel="stylesheet" href="css/stile.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-fase="carica">
+<canvas id="scena" aria-label="Tavolo da roulette"></canvas>
+<div id="velo"></div>
+
+<header id="alto" hidden>
+  <div id="storia" aria-label="Ultimi numeri usciti"></div>
+  <nav>
+    <button id="b-regia" title="Cambia inquadratura"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 7Z"/><circle cx="12" cy="13" r="3.6"/></svg><span>Inquadratura</span></button>
+    <button id="b-audio" title="Suoni e voce"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z"/><path class="onda" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><span>Audio</span></button>
+    <button id="b-lato" title="Giocatori e chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v10.500H11L6.500 19.500v-4H4Z"/></svg><span>Tavolo e chat</span><i id="nuovi" hidden></i></button>
+  </nav>
+  <div id="menu-regia" class="menu" hidden></div>
+  <div id="menu-audio" class="menu" hidden><label for="o-lingua">Croupier <select id="o-lingua"><option value="fr">in francese</option><option value="it">in italiano</option></select></label><label><input type="checkbox" id="o-voce" checked> Voce della croupier</label><label><input type="checkbox" id="o-effetti" checked> Suoni e sala</label></div>
+</header>
+
+<main id="ingresso">
+  <div class="insegna">
+    <h1>Roulette</h1>
+    <p id="motto">Un tavolo vero, una croupier, gli amici intorno.</p>
+    <div id="barra"><i></i></div>
+    <div id="scelte" hidden>
+      <button id="i-banco" class="oro" hidden>Apri il tavolo</button>
+      <form id="i-entra"><label for="i-codice">Codice del tavolo</label><div><input id="i-codice" autocomplete="off" autocapitalize="characters" maxlength="9" placeholder="8 caratteri"><button class="chiaro">Entra</button></div></form>
+    </div>
+    <p class="nota">Si gioca con fiches virtuali, senza valore in denaro.</p>
+  </div>
+</main>
+
+<main id="persona" hidden>
+  <form class="foglio">
+    <h2 id="p-titolo">Chi si siede?</h2>
+    <div class="vestiaire"><div><div id="p-volto"></div><button type="button" id="p-caso" class="chiaro">A caso</button></div><div id="p-parti"></div></div>
+    <label for="p-nome">Nome</label><input id="p-nome" maxlength="16" autocomplete="off" required>
+    <div class="fila"><button type="button" id="p-indietro" class="chiaro">Indietro</button><button class="oro" id="p-ok">Siediti</button></div>
+  </form>
+</main>
+
+<main id="attesa" hidden>
+  <div class="sala"><section id="a-stato"><div id="a-volto"></div><h2 id="a-titolo">Il banco ti fa entrare a momenti</h2><p id="a-testo"></p><button id="a-esci" class="chiaro">Torna all'ingresso</button></section><section id="a-regole"></section></div>
+</main>
+
+<aside id="lato" hidden>
+  <div class="linguette"><button data-l="gente">Giocatori</button><button data-l="chat">Chat</button><button data-l="invita" id="l-invita">Invita</button><button data-l="regole">Regole</button><button id="l-chiudi" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="pagina" id="t-gente"></div>
+  <div class="pagina" id="t-chat"><div id="messaggi" aria-live="polite"></div><form id="scrivi"><input id="m-testo" maxlength="200" autocomplete="off" placeholder="Scrivi al tavolo"><button class="oro">Invia</button></form></div>
+  <div class="pagina" id="t-invita"></div>
+  <div class="pagina" id="t-regole"></div>
+</aside>
+
+<footer id="basso" hidden>
+  <div id="seduti"></div>
+  <div id="io"></div>
+  <div id="gettoni" role="radiogroup" aria-label="Valore della fiche"></div>
+  <div id="mosse"><button id="m-annulla">Annulla</button><button id="m-togli">Togli</button><button id="m-ripeti">Ripeti</button><button id="m-doppio">Raddoppia</button></div>
+  <button id="gira" class="oro" hidden><b></b><small></small></button>
+</footer>
+
+<div id="mira" hidden></div>
+<div id="annuncio" aria-live="assertive"></div>
+<section id="esito" hidden aria-label="Risultati della mano"></section>
+<div id="avvisi" aria-live="polite"></div>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
