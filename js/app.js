@@ -33,7 +33,7 @@ addEventListener('resize', margini); new ResizeObserver(margini).observe($('bass
   try {
     S3 = await creaScena($('scena'), { avanza: x => { $('barra').firstElementChild.style.width = Math.round(4 + 96 * x) + '%'; }, suono(tipo, d) { if (tipo === 'lancio') A.rotolamento(d); else if (d.tipo === 'metallo') A.metallo(); else A.casella(d.f); } });
   } catch (e) { console.error(e); $('motto').textContent = 'Non riesco ad aprire la sala. Questo telefono o browser potrebbe non supportare la grafica 3D: prova con Chrome o Safari aggiornati.'; $('barra').hidden = true; return; }
-  S3.croupier.suona(A.livello); S3.avvia(); S3.automatica('sala', 0); $('barra').hidden = true; $('scelte').hidden = false; document.body.dataset.fase = 'ingresso'; margini(); await ingresso();
+  S3.croupier.suona(A.livello); S3.avvia(); S3.automatica('sala', 0); $('barra').hidden = true; $('scelte').hidden = false; document.body.dataset.fase = 'ingresso'; margini(); await ingresso(); riprendi();
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.ROULETTE = { get G() { return G; }, get S3() { return S3; } };
 })();
 let puoBanco = false;
@@ -46,6 +46,8 @@ async function ingresso() {
   if (/^[A-Z2-9]{8}$/.test(h)) { $('i-codice').value = h; $('motto').textContent = 'Sei invitato a un tavolo: entra e scegli il tuo avatar.'; }
   else if (!puoBanco && !TAVOLO) $('motto').textContent = 'Per sederti serve il codice che ti ha dato il banco.';
 }
+/** Chi era seduto e riapre il link torna al suo posto da solo, senza riscrivere niente. Vale finché non si alza di sua volontà o il banco lo espelle. */
+function riprendi() { const c = MEM.leggi('ultimo'), m = MEM.leggi('persona'), h = $('i-codice').value; if (!c || !m?.nome || !valido(m.a) || (h && h !== c)) return; entra(c, m.nome, m.a, true); }
 $('i-banco').onclick = async () => { A.sveglia(); $('i-banco').disabled = true; try { await apriBanco(); } finally { $('i-banco').disabled = false; } };
 $('i-entra').onsubmit = e => { e.preventDefault(); A.sveglia(); const c = $('i-codice').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 8) return avviso('Il codice ha 8 caratteri'); const m = MEM.leggi('persona'); persona({ titolo: 'Chi si siede?', ok: 'Siediti', nome: m?.nome, a: m?.a, indietro: () => mostra('ingresso'), fatto(nome, a) { MEM.scrivi('persona', { nome, a }); entra(c, nome, a); } }); };
 
@@ -71,21 +73,22 @@ async function apriBanco() {
 }
 /** Quello che esce dal banco: tutto lo stato, tranne il seme ancora sigillato (che infatti non è in S). */
 const pubblico = () => structuredClone(G.banco.S);
-async function entra(codice, nome, a) {
-  const io = await identita(MEM.leggi('chiave')); MEM.scrivi('chiave', io.segreto); const g = G = base({ io, codice, nome, a, attivo: io.id }); mostra('attesa'); $('a-regole').innerHTML = regole(); $('a-volto').innerHTML = disegna(a); $('a-volto').className = 'respira'; disegnaAttesa();
+async function entra(codice, nome, a, torna) {
+  MEM.scrivi('ultimo', codice);
+  const io = await identita(MEM.leggi('chiave')); MEM.scrivi('chiave', io.segreto); const g = G = base({ io, codice, nome, a, torna, attivo: io.id }); mostra('attesa'); $('a-regole').innerHTML = regole(); $('a-volto').innerHTML = disegna(a); $('a-volto').className = 'respira'; disegnaAttesa();
   try { g.rete = await apriRete({ codice, io, banco: false }, { stato(_, d) { if (G === g) { g.banco_visto = Date.now(); arriva(d); } }, visto() { g.banco_visto = Date.now(); }, linea(x, y) { g.linea = [x, y]; if (G === g) { disegnaAttesa(); if (x) invia(); } } }); invia(); } catch (e) { $('a-titolo').textContent = 'Collegamento non riuscito'; $('a-testo').textContent = e.message; }
   g.orologio = setInterval(() => { if (G === g) disegnaAttesa(); }, 3000); luceAccesa();
 }
 const invia = () => { if (G && !G.banco) G.rete?.pubblica({ n: G.nome, a: G.a, m: G.m, p: G.p, x: G.seme, c: G.chat.slice(-5), q: G.richiesta }); };
-function esci() { const g = G; if (!g) return; clearInterval(g.orologio); clearInterval(g.conta); if (!g.banco) { g.rete?.pubblica({ n: g.nome, via: 1 }); setTimeout(() => g.rete?.chiudi(true), 700); } else g.rete?.chiudi(false); G = null; S3.ritiraTutto(); S3.posti([]); S3.segna(null); $('esito').hidden = true; S3.automatica('sala', 1); mostra('ingresso'); ingresso(); }
+function esci() { const g = G; if (!g) return; if (!g.banco) MEM.scrivi('ultimo', null); clearInterval(g.orologio); clearInterval(g.conta); if (!g.banco) { g.rete?.pubblica({ n: g.nome, via: 1 }); setTimeout(() => g.rete?.chiudi(true), 700); } else g.rete?.chiudi(false); G = null; S3.ritiraTutto(); S3.posti([]); S3.segna(null); $('esito').hidden = true; S3.automatica('sala', 1); mostra('ingresso'); ingresso(); }
 $('a-esci').onclick = esci; addEventListener('pagehide', () => { if (G && !G.banco) G.rete?.pubblica({ n: G.nome, via: 1 }); }); addEventListener('pageshow', e => { if (e.persisted) invia(); });
 let luce = null; async function luceAccesa() { try { luce = await navigator.wakeLock?.request('screen'); } catch { /* lo schermo si spegnerà da solo */ } } document.addEventListener('visibilitychange', () => { if (!document.hidden && G) luceAccesa(); });
 
 function disegnaAttesa() {
   if ($('attesa').hidden || !G || G.banco) return; const T = G.T, fuori = T?.b?.includes(G.io.id), vivo = Date.now() - (G.banco_visto || 0) < 15000; let t, s;
-  if (fuori) { t = 'Il banco non ti fa entrare'; s = 'Per questo tavolo il banco ha detto di no. Se è un errore, parlane con chi lo gestisce.'; $('a-volto').className = ''; }
-  else if (!G.linea[0]) { t = 'Mi collego al tavolo'; s = 'Controlla che il telefono abbia internet.'; }
-  else if (!T || !vivo) { t = 'Il tavolo è ancora chiuso'; s = 'Ti faccio entrare appena il banco lo apre. Intanto ripassa le regole.'; }
+  if (fuori) { MEM.scrivi('ultimo', null); t = 'Il banco non ti fa entrare'; s = 'Per questo tavolo il banco ha detto di no. Se è un errore, parlane con chi lo gestisce.'; $('a-volto').className = ''; }
+  else if (!G.linea[0]) { t = G.torna ? `Rieccoti, ${G.nome}` : 'Mi collego al tavolo'; s = G.torna ? 'Ti riporto al tuo posto con le tue fiches.' : 'Controlla che il telefono abbia internet.'; }
+  else if (!T || !vivo) { t = 'Il tavolo è ancora chiuso'; s = G.torna ? 'Appena il banco lo riapre ritrovi il tuo posto e le tue fiches.' : 'Ti faccio entrare appena il banco lo apre. Intanto ripassa le regole.'; }
   else if (T.o.length >= POSTI_TAVOLO) { t = 'Il tavolo è pieno'; s = `Ci sono già ${POSTI_TAVOLO} giocatori. Resta qui: se si libera un posto il banco può farti sedere.`; }
   else { t = 'Il banco ti fa entrare a momenti'; s = T.A?.[G.io.id] ? 'Ha ricevuto la tua richiesta. Intanto leggi le regole.' : 'Sto bussando al tavolo. Intanto leggi le regole.'; }
   $('a-titolo').textContent = t; $('a-testo').textContent = s;
@@ -96,12 +99,12 @@ function arriva(T) {
   if (!T || T.v !== 1 || typeof T.G !== 'object' || !Array.isArray(T.o)) return; const g = G, prima = g.T; g.T = T; const mio = g.banco ? null : T.G[g.io.id];
   if (!g.banco) {
     if (!mio) { if (document.body.dataset.fase !== 'attesa') { mostra('attesa'); $('a-regole').innerHTML = regole(); $('esito').hidden = true; } g.dentro = 0; return disegnaAttesa(); }
-    if (!g.dentro) { g.dentro = 1; mostra(null); pannello(stretto() ? null : 'gente'); A.parla('nuovo'); if (T.f === 'gira' || T.f === 'esito') { g.animata = T.m; if (T.f === 'esito' && T.z.length) S3.posa(T.z[0]); } S3.auto('tavolo', 1.6); }
+    if (!g.dentro) { g.dentro = 1; if (g.torna) { g.torna = false; avviso(`Rieccoti, ${g.nome}: hai ancora ${it(mio.s)} fiches`); } mostra(null); pannello(stretto() ? null : 'gente'); A.parla('nuovo'); if (T.f === 'gira' || T.f === 'esito') { g.animata = T.m; if (T.f === 'esito' && T.z.length) S3.posa(T.z[0]); } S3.auto('tavolo', 1.6); }
     const era = prima?.G[g.io.id]; if (era && mio.r > era.r) { avviso(`Il banco ti ha dato ${it(mio.r - era.r)} fiches`); A.paga(); } if (era && (mio.r > era.r || (era.q && !mio.q))) g.richiesta = null;
     if (T.f === 'puntate') g.promesse = { [T.m]: T.h, [T.m - 1]: g.promesse[T.m - 1] };
     if (T.f === 'chiusa' && T.m === g.m && !g.seme) { g.seme = R.nuovoSeme(); invia(); }
   } else if (T.f === 'puntate') g.promesse = { [T.m]: T.h };
-  if (T.m !== g.m) { g.m = T.m; g.p = {}; g.storia = []; g.seme = null; g.prova = null; if (prima) $('esito').hidden = true; g.nuova = 1; if (!g.banco) invia(); }
+  if (T.m !== g.m) { const primo = g.m < 0; g.m = T.m; g.p = primo && mio && T.f === 'puntate' ? { ...mio.p } : {}; g.storia = []; /* chi rientra ritrova anche le puntate che aveva sul tappeto */ g.seme = null; g.prova = null; if (prima) $('esito').hidden = true; g.nuova = 1; if (!g.banco) invia(); }
   for (const m of T.ch) if (m[0] > (g.letti ?? -1)) { if (g.letti != null && m[1] && m[1] !== (g.banco ? 'B' : g.io.id)) { if ($('lato').hidden || $('lato').dataset.l !== 'chat') g.visti++; } } g.letti = T.ch.at(-1)?.[0] ?? g.letti ?? 0;
   if (T.f === 'puntate' && g.nuova && !g.occupata) apreMano();
   if (T.f === 'ultime' && prima?.f !== 'ultime') { A.parla('ultime'); let k = ULTIME; const tic = () => { if (G !== g || g.T.f !== 'ultime' || k < 1) return; annuncia(detto('ultime', k), 1300); k--; setTimeout(tic, 1000); }; tic(); }
