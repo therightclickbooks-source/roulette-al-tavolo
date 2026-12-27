@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { CILINDRO, colore, dado } from './regole.js';
 import { STILE } from './stili.js';
+import { nitido } from './tavolo.js';
 
 const PASSO = Math.PI * 2 / 37, R_PISTA = 3.53, R_CASELLA = 1.87, RB = .105;
 const giro = (punti, n = 148) => new T.LatheGeometry(punti.map(p => new T.Vector2(...p)), n);
@@ -37,16 +38,16 @@ export function creaCilindro(tex) {
   });
 
   // rotore: anello dei numeri
-  const cv = document.createElement('canvas'); cv.width = 37 * 112; cv.height = 512; const c = cv.getContext('2d');
+  const cv = document.createElement('canvas'); const N = tex.grande ? 192 : 110; cv.width = 37 * N; cv.height = tex.grande ? 768 : 512; const c = cv.getContext('2d'); c.scale(N / 112, cv.height / 512);
   const TINTE = { rosso: [STILE.rosso, STILE.rosso], nero: [STILE.nero, STILE.nero], verde: [STILE.verde, STILE.verde] };
   CILINDRO.forEach((n, i) => {
     const x = i * 112, [a, b] = TINTE[colore(n)], s = c.createLinearGradient(0, 0, 0, 512); s.addColorStop(0, a); s.addColorStop(1, b); c.fillStyle = s; c.fillRect(x, 0, 113, 512);
     c.fillStyle = '#d8b25c'; c.fillRect(x - 2, 0, 4, 512); if (!i) c.fillRect(37 * 112 - 2, 0, 2, 512);
-    c.save(); c.translate(x + 56, 118); c.scale(1, 1.18); c.fillStyle = '#fbf4e2'; c.font = '700 88px Bodoni, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 0, 4); c.restore();
+    c.save(); c.translate(x + 56, 118); c.scale(1, 1.18); c.fillStyle = '#ffffff'; c.font = '700 88px Bodoni, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 0, 4); c.restore();
   });
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.repeat.x = -1; t.offset.x = .5 / 37; t.anisotropy = 16;
   // la v della tornitura segue i punti: anello numeri (metà alta della figura), fondo caselle (metà bassa)
-  const lacca = new T.MeshPhysicalMaterial({ map: t, roughness: .62, clearcoat: .22, clearcoatRoughness: .3, envMapIntensity: .3 });
+  const lacca = nitido(new T.MeshPhysicalMaterial({ map: t, roughness: .62, clearcoat: .22, clearcoatRoughness: .3, envMapIntensity: .3 }));
   const anello = giro([[2.49, .375], [2.1, .29]], 37 * 6), uv = anello.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i) * .5); add(anello, lacca, rotore);
   const fondo = giro([[2.1, .29], [2.1, .13], [1.8, .1], [1.62, .1]], 37 * 6), uf = fondo.attributes.uv; for (let i = 0; i < uf.count; i++) uf.setY(i, .44 - uf.getY(i) * .4);
   add(fondo, new T.MeshStandardMaterial({ map: t, roughness: .38, metalness: .25, envMapIntensity: .8 }), rotore);

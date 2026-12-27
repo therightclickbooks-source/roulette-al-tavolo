@@ -8,7 +8,7 @@ button{border-radius:11px;background:rgba(255,255,255,.15);color:#fff}
 input:not([type=checkbox]){border:0;background:#fff;color:#2c0d05}input::placeholder{color:#8a5a50}
 :focus-visible{outline-color:#fff}
 #velo{background:none}body[data-fase=carica] #velo{background-color:var(--rosso-p)}body[data-fase=attesa] #velo,body[data-fase=persona] #velo,body[data-fase=porta] #velo{background-color:rgba(60,10,4,.42);backdrop-filter:blur(6px)}
-.num{background:var(--num-nero);box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}.num.rosso,#annuncio .rosso{background:#c8202b}.num.verde,#annuncio .verde{background:#0f8a50}
+.num{background:var(--num-nero);box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}.num.rosso,#annuncio .grande.rosso{background:#c8202b}.num.verde,#annuncio .grande.verde{background:#0f8a50}#annuncio .grande.nero{background:var(--num-nero)}
 /* il filo d'oro dei riquadri affrescati */
 .insegna,.foglio,#a-stato,#a-regole,#esito,#basso{outline:1px solid var(--filo);outline-offset:-6px}
 
@@ -75,7 +75,7 @@ input:not([type=checkbox]){border:0;background:#fff;color:#2c0d05}input::placeho
 /* dove toccare, la prima volta */
 #tocca{position:fixed;z-index:3;pointer-events:none}#tocca i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px var(--rosso-p),inset 0 0 0 3px var(--rosso-p);animation:qui 1s ease-in-out infinite alternate}@keyframes qui{from{scale:.72}to{scale:1.12}}#tocca span{position:absolute;top:36px;transform:translateX(-50%);background:#fff;color:var(--rosso-p);font-weight:800;font-size:16px;padding:6px 12px;border-radius:9px;white-space:nowrap;box-shadow:0 6px 18px rgba(30,5,2,.45)}
 
-#annuncio{color:#fff;text-shadow:0 2px 0 rgba(40,8,3,.6),0 4px 26px rgba(40,8,3,.9)}#annuncio .grande{background:var(--num-nero);color:#fff;box-shadow:0 0 0 .045em #fff,0 12px 40px rgba(0,0,0,.6)}#annuncio .grande+small{background:var(--rosso-p)}
+#annuncio{color:#fff;text-shadow:0 2px 0 rgba(40,8,3,.6),0 4px 26px rgba(40,8,3,.9)}#annuncio .grande{color:#fff;box-shadow:0 0 0 .045em #fff,0 12px 40px rgba(0,0,0,.6)}#annuncio .grande+small{background:var(--rosso-p)}
 #esito header .num{box-shadow:0 0 0 2.5px #fff}#esito td{border-color:var(--riga)}#esito td.netto span{display:inline-block;padding:1px 10px;border-radius:8px}#esito td.su span{background:#fff;color:#0c6b36}#esito td.giu span{background:var(--scuro);color:#fff}
 /* cartellino */
 #mira{transform:none;background:none;padding:0;box-shadow:none;white-space:normal;text-align:left;border-radius:0}

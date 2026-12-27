@@ -14,16 +14,17 @@ const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export async function creaScena(canvas, { avanza = () => {}, suono = () => {} } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = STILE.esp; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', 'vec3 CustomToneMapping( vec3 color ) { color = ACESFilmicToneMapping( color ); return clamp( mix( vec3( dot( color, vec3( .2126, .7152, .0722 ) ) ), color, ' + STILE.vivo.toFixed(2) + ' ), 0., 1. ); }');
+  R.toneMapping = T.CustomToneMapping; R.toneMappingExposure = STILE.esp; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   const S = new T.Scene(), cam = new T.PerspectiveCamera(35, 1, .2, 200), L = new T.TextureLoader();
-  let fatti = 0; const TOT = 12, uno = x => { avanza(++fatti / TOT); return x; };
-  const carica = (f, colore) => L.loadAsync(f).then(t => { if (colore) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return uno(t); });
+  let fatti = 0; const TOT = 16, uno = x => { avanza(++fatti / TOT); return x; };
+  const carica = (f, colore) => L.loadAsync(f).then(t => { if (colore) t.colorSpace = T.SRGBColorSpace; t.anisotropy = R.capabilities.getMaxAnisotropy(); return uno(t); });
   const [fondo, hdr, legno, legnoN, pelleN, pannoN] = await Promise.all([carica(STILE.fondo, 1), binario(STILE.sala).then(b => { const q = new RGBELoader().parse(b), t = new T.DataTexture(q.data, q.width, q.height, T.RGBAFormat, q.type); t.colorSpace = T.LinearSRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.flipY = true; t.needsUpdate = true; return uno(t); }), carica('img/legno.jpg', 1), carica('img/legno-n.jpg'), carica('img/pelle-n.jpg'), carica('img/panno-n.jpg'), document.fonts.load('700 40px Bodoni'), document.fonts.load('500 40px Bodoni'), document.fonts.load('800 40px Figtree')]);
   hdr.mapping = T.EquirectangularReflectionMapping; S.environment = hdr; fondo.mapping = T.EquirectangularReflectionMapping; S.background = fondo; S.environmentIntensity = STILE.amb;
   S.environmentRotation.y = STILE.giro; S.backgroundRotation.y = STILE.giroFondo;
 
-  const tavolo = creaTavolo({ legno, legnoN, pelleN, pannoN }), cil = creaCilindro({ legno, legnoN }); cil.position.set(CX, .02, CZ); S.add(tavolo, cil);
-  const cro = await creaCroupier('modelli/', carica); uno(); S.add(cro); cro.attaccaPapillon();
+  const grande = R.capabilities.maxTextureSize >= 8192, tavolo = creaTavolo({ legno, legnoN, pelleN, pannoN, grande }), cil = creaCilindro({ legno, legnoN, grande }); cil.position.set(CX, .02, CZ); S.add(tavolo, cil);
+  const cro = await creaCroupier('modelli/', carica); uno(); S.add(cro);
   // la moquette da casinò di bordo: losanghe d'oro e rosoni, che in lontananza si perde in quella della foto
   const mq = document.createElement('canvas'); mq.width = mq.height = 512; const m = mq.getContext('2d'), [scuro, chiaro, oro, blu] = STILE.moquette; m.fillStyle = scuro; m.fillRect(0, 0, 512, 512);
   const rosone = (x, y, r) => { for (let k = 0; k < 8; k++) { m.save(); m.translate(x, y); m.rotate(k * Math.PI / 4); m.fillStyle = k % 2 ? oro : chiaro; m.beginPath(); m.ellipse(0, -r * .62, r * .2, r * .4, 0, 0, 7); m.fill(); m.restore(); } m.fillStyle = blu; m.beginPath(); m.arc(x, y, r * .3, 0, 7); m.fill(); m.lineWidth = 5; m.strokeStyle = oro; m.stroke(); };
@@ -97,25 +98,38 @@ export async function creaScena(canvas, { avanza = () => {}, suono = () => {} } 
   }
 
   // ── ciclo ──
-  let prima = 0, vivo = true, partita = false, lenti = 0, conta = 0, dens = Math.min(devicePixelRatio || 1, 2);
-  function misura() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; R.setPixelRatio(dens); R.setSize(W, H, false); }
+  let prima = 0, vivo = true, partita = false, lenti = 0, conta = 0;
+  // definizione: parte da quella giusta per lo schermo, sale se il telefono ha fiato, scende solo se serve davvero
+  let dens = Math.min(devicePixelRatio || 1, 2), tetto = Math.min(3, Math.max(1.5, devicePixelRatio || 1)), minimo = .85, buoni = 0, cambio = null;
+  function misura() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; R.setPixelRatio(Math.min(dens, Math.max(1, Math.sqrt(6e6 / (W * H))))); R.setSize(W, H, false); }
+  function tara(m) {
+    const porta = d => { cambio = { da: dens, m }; dens = d; buoni = 0; misura(); }, torna = d => { dens = tetto = d; misura(); };
+    if (cambio) {
+      const { da, m: m0 } = cambio, salito = dens > da; cambio = null;
+      if (salito && m > Math.max(.021, m0 * 1.2)) return torna(da); // troppo: si torna a prima
+      if (!salito && m > m0 * .88) { minimo = da; return torna(da); } // non erano i pixel a frenare (risparmio energetico): inutile sfocare
+    }
+    if (m > .03 && dens > minimo + .01) porta(Math.max(minimo, dens * .8)); else if (m < .0185 && dens < tetto - .01 && ++buoni > 1) porta(Math.min(tetto, dens * 1.25));
+  }
   function passo(dt) {
     cil.userData.passo(dt); seguiLancio(dt); const b = cil.userData.palla.position, a = Math.atan2(b.x, b.z); let da = a - angPalla; da = ((da + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; angPalla += da * (piano === 'pallina' ? 1 - Math.exp(-dt * 5) : 1);
     cro.guardaVerso(lancio ? V(CX + b.x, 0, CZ + b.z) : piano === 'primo' || piano === 'croupier' || piano === 'sala' ? cam.position : V(2.5, 1, 5)); cro.passo(dt); tavolo.passo(dt); riprendi(dt);
   }
   function ciclo(ms) {
     if (!vivo) return; requestAnimationFrame(ciclo); const v = prima ? (ms - prima) / 1000 : .016, dt = Math.min(.6, v); prima = ms; if (document.hidden) return;
-    if (v < .5) { lenti += v; if (++conta === 50) { const m = lenti / 50; if (m > .03 && dens > .9) { dens = Math.max(.85, dens * .8); misura(); } conta = lenti = 0; } } // se il telefono arranca, meno pixel
+    if (v < .5) { lenti += v; if (++conta === 50) { tara(lenti / 50); conta = lenti = 0; } }
     for (let r = dt; r > 1e-4; r -= .05) passo(Math.min(.05, r)); R.render(S, cam);
   }
-  new ResizeObserver(misura).observe(canvas); misura();
+  misura();
   let eraV = false; const orienta = () => { PIANI.tavolo(); if (verticale !== eraV) { eraV = verticale; tavolo.fiches.orienta(verticale); } };
+  new ResizeObserver(() => { misura(); orienta(); }).observe(canvas); // girando il telefono, prima le misure nuove e poi la stampa dei numeri
 
+  await Promise.race([R.compileAsync(S, cam), new Promise(r => setTimeout(r, 6000))]); // il lavoro pesante si fa mentre c'è ancora la schermata di caricamento
   const raggio = new T.Raycaster(), suolo = new T.Plane(GIU, 0), colpo = V(0, 0, 0);
   return {
     avvia() { if (partita) { if (!vivo) { vivo = true; prima = 0; requestAnimationFrame(ciclo); } return; } partita = true; riprendi(0); R.compile(S, cam); requestAnimationFrame(ciclo); },
     ferma() { vivo = false; }, passo, disegna: () => R.render(S, cam), info: R.info,
-    margini(m) { ins = m; orienta(); }, get verticale() { return verticale; },
+    margini(m) { ins = m; orienta(); }, get verticale() { return verticale; }, get stampato() { return eraV ? 'verticale' : 'orizzontale'; },
     inquadra(nome, d = 1.2) { scelto = nome; taglia(nome, d); }, automatica(nome, d = 1.2) { scelto = null; if (nome) taglia(nome, d); }, auto, get piano() { return piano; }, get scelto() { return scelto; }, get fermo() { return tr.t >= 1; },
     lancia, posa: n => { cil.userData.posa(n); if (n != null) numero = n; }, croupier: cro, ...tavolo.fiches, orienta,
     vincente(n) { numero = n; tavolo.fiches.segna(n); auto('vincente', 1.3); },

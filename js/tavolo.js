@@ -22,12 +22,16 @@ function segno(c, p, inPiedi) {
   else { c.moveTo(-.2, .02); c.lineTo(0, .02); c.lineTo(-.1, -.14); c.closePath(); c.moveTo(0, .02); c.lineTo(.2, .02); c.lineTo(.1, -.14); c.closePath(); c.fillStyle = STILE.oro; }
   c.fill(); c.lineWidth = .02; c.strokeStyle = '#07301f'; c.stroke();
 }
-function stampa(verticale) {
-  const K = 4096 / (2 * LX), cv = document.createElement('canvas'); cv.width = 4096; cv.height = Math.round(2 * LZ * K); const c = cv.getContext('2d'), P = STILE;
-  c.scale(K, K); c.translate(LX - TX, LZ);
+/** Stampa una zona del panno, larga `lato` pixel. Il riquadro dei numeri ha una stampa sua, molto più fitta di quella del resto. */
+function stampa(verticale, [x0, x1, z0, z1], lato) {
+  const K = lato / (x1 - x0), cv = document.createElement('canvas'); cv.width = lato; cv.height = Math.round((z1 - z0) * K); const c = cv.getContext('2d'), P = STILE;
+  c.scale(K, K); c.translate(-x0, -z0);
   const s = c.createRadialGradient(2, -1, 1, 2, -1, 14); P.panno.forEach((x, i) => s.addColorStop(i / 2, x)); c.fillStyle = s; c.fillRect(TX - LX, -LZ, 2 * LX, 2 * LZ);
   let q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 26000; i++) { c.fillStyle = r() < .5 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.05)'; c.fillRect(TX - LX + r() * 2 * LX, -LZ + r() * 2 * LZ, .012 + r() * .05, .012); }
+  { // il pelo del panno: grana finissima, che si vede solo da vicino
+    const g = document.createElement('canvas'), d = g.getContext('2d'); g.width = g.height = 256; for (let i = 0; i < 9000; i++) { d.fillStyle = r() < .5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.09)'; const a = r() < .5, l = 1 + r() * 4; d.fillRect(r() * 256, r() * 256, a ? l : 1, a ? 1 : l); }
+    c.save(); c.setTransform(K / 250, 0, 0, K / 250, 0, 0); c.fillStyle = c.createPattern(g, 'repeat'); c.fillRect(0, 0, cv.width * 250 / K, cv.height * 250 / K); c.restore();
+  }
   const ORO = P.riga, riga = (...p) => { c.beginPath(); p.forEach(([u, v], i) => c[i ? 'lineTo' : 'moveTo'](inX(u), inZ(v))); c.stroke(); };
   c.strokeStyle = ORO; c.lineWidth = .05; c.lineJoin = c.lineCap = 'round';
   const V = 3 + FASCIA, W = 3 + 2 * FASCIA;
@@ -36,7 +40,7 @@ function stampa(verticale) {
   for (let i = 0; i <= 3; i++) riga([i * 4, 3], [i * 4, V]); riga([0, V], [12, V]); for (let i = 0; i <= 6; i++) riga([i * 2, V], [i * 2, W]); riga([0, W], [12, W]);
   const scritta = (t, u, v, px, tinta = '#ffffff', peso = 700, fam = 'Bodoni, serif') => { c.save(); c.translate(inX(u), inZ(v)); if (verticale) c.rotate(-Math.PI / 2); c.scale(px / 100, px / 100); c.fillStyle = tinta; c.font = `${peso} 100px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 5); c.restore(); };
   for (let n = 1; n <= 36; n++) {
-    const k = casella(n), x = inX(k.u), z = inZ(k.v); c.save(); c.translate(x, z); c.beginPath(); c.ellipse(0, 0, .37, .44, 0, 0, 7); c.fillStyle = colore(n) === 'rosso' ? P.rosso : P.nero; c.fill(); c.lineWidth = .02; c.strokeStyle = 'rgba(246,238,216,.75)'; c.stroke(); c.restore();
+    const k = casella(n), x = inX(k.u), z = inZ(k.v); c.save(); c.translate(x, z); c.beginPath(); c.ellipse(0, 0, .37, .44, 0, 0, 7); c.fillStyle = colore(n) === 'rosso' ? P.rosso : P.nero; c.fill(); c.lineWidth = .02; c.strokeStyle = 'rgba(255,255,255,.9)'; c.stroke(); c.restore();
     scritta(n, k.u, k.v, .52);
   }
   scritta('0', -.5, 1.5, .78);
@@ -53,17 +57,22 @@ function stampa(verticale) {
   // legenda stampata, con i nomi che si usano al tavolo
   const VOCI = [['Plein', '×36', 1], ['Cheval', '×18', 2], ['Transversale', '×12', 3], ['Carré', '×9', 4], ['Sixain', '×6', 6]], LK = .0031; c.font = '600 100px Bodoni, serif'; const largo = VOCI.map(([t, m]) => .5 + (c.measureText(t).width + c.measureText(' ' + m).width) * LK), vuoto = (12 * CU - largo.reduce((a, b) => a + b, 0)) / (VOCI.length - 1); let x = inX(0); const y = 2.74;
   VOCI.forEach(([t, m, n], i) => { c.save(); c.translate(x + .18, y); if (n === 1) { c.beginPath(); c.ellipse(0, 0, .15, .18, 0, 0, 7); c.fillStyle = P.rosso; c.fill(); c.lineWidth = .02; c.strokeStyle = ORO; c.stroke(); } else segno(c, { numeri: { length: n } }, false); c.restore(); c.save(); c.translate(x + .46, y + .1); c.scale(LK, LK); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = '600 100px Bodoni, serif'; c.fillStyle = '#ffffff'; c.fillText(t, 0, 0); const w = c.measureText(t + ' ').width; c.font = '800 88px Figtree, sans-serif'; c.fillStyle = P.oro; c.fillText(m, w, 0); c.restore(); x += largo[i] + vuoto; });
-  c.save(); c.translate(inX(-1.15), 4.02); c.scale(.0021, .0021); c.fillStyle = 'rgba(246,238,216,.7)'; c.font = '500 100px Bodoni, serif'; c.textAlign = 'center'; c.fillText('Fiches virtuali,', 0, 0); c.fillText('senza valore in denaro', 0, 125); c.restore();
+  c.save(); c.translate(inX(-1.15), 4.02); c.scale(.0021, .0021); c.fillStyle = 'rgba(255,255,255,.72)'; c.font = '500 100px Bodoni, serif'; c.textAlign = 'center'; c.fillText('Fiches virtuali,', 0, 0); c.fillText('senza valore in denaro', 0, 125); c.restore();
   c.strokeStyle = 'rgba(233,192,99,.55)'; c.lineWidth = .02; c.strokeRect(TX - LX + .5, -LZ + .5, 2 * LX - 1, 2 * LZ - 1);
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t;
 }
+/** Legge la figura un filo più nitida di come farebbe da sola la scheda grafica. */
+export const nitido = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -.6 )')); }; m.customProgramCacheKey = () => 'nitido'; return m; };
 const rettangolo = (P, x, z, r) => { P.moveTo(-x + r, -z); P.lineTo(x - r, -z); P.absarc(x - r, -z + r, r, -Math.PI / 2, 0); P.lineTo(x, z - r); P.absarc(x - r, z - r, r, 0, Math.PI / 2); P.lineTo(-x + r, z); P.absarc(-x + r, z - r, r, Math.PI / 2, Math.PI); P.lineTo(-x, -z + r); P.absarc(-x + r, -z + r, r, Math.PI, Math.PI * 1.5); return P; };
 
 export function creaTavolo(tex) {
   const g = new T.Group();
   const ripeti = (t, a, b) => { t = t.clone(); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(a, b); t.needsUpdate = true; return t; };
-  const stampe = {}, panno = new T.MeshStandardMaterial({ roughness: .96, normalMap: ripeti(tex.pannoN, 11, 4), normalScale: new T.Vector2(.5, .5), envMapIntensity: .55 });
-  const orienta = v => { const k = v ? 'v' : 'o'; panno.map = stampe[k] ||= stampa(v); panno.needsUpdate = true; }; orienta(false);
+  const panno = new T.MeshStandardMaterial({ roughness: .96, normalMap: ripeti(tex.pannoN, 11, 4), normalScale: new T.Vector2(.5, .5), envMapIntensity: .55 });
+  // il riquadro dei numeri: stessa stoffa, trama continua, stampa più fitta
+  const TUTTO = [TX - LX, TX + LX, -LZ, LZ], NUMERI = [TAPPETO.x0 - .12, TAPPETO.x1 + .12, TAPPETO.z0 - .12, 3.05], [a0, a1, b0, b1] = NUMERI, fine = panno.clone(); fine.normalMap = ripeti(tex.pannoN, 11 * (a1 - a0) / (2 * LX), 4 * (b1 - b0) / (2 * LZ)); fine.normalMap.offset.set(11 * (a0 - TX + LX) / (2 * LX), 4 * (LZ - b1) / (2 * LZ)); fine.polygonOffset = true; fine.polygonOffsetFactor = fine.polygonOffsetUnits = -1; nitido(fine);
+  const riquadro = new T.Mesh(new T.PlaneGeometry(a1 - a0, b1 - b0), fine); riquadro.rotation.x = -Math.PI / 2; riquadro.position.set((a0 + a1) / 2, .002, (b0 + b1) / 2); riquadro.receiveShadow = true; riquadro.renderOrder = -1; g.add(riquadro);
+  const orienta = v => { for (const [m, z, l] of [[panno, TUTTO, 3072], [fine, NUMERI, tex.grande ? 5120 : 4096]]) { m.map?.dispose(); m.map = stampa(v, z, l); m.needsUpdate = true; } }; orienta(false);
   const piano = new T.Mesh(new T.PlaneGeometry(2 * LX, 2 * LZ), panno); piano.rotation.x = -Math.PI / 2; piano.position.x = TX; piano.receiveShadow = true; g.add(piano);
   const cornice = (est, int, r, prof, smusso, mat, y) => {
     const s = rettangolo(new T.Shape(), LX + est, LZ + est, r + est); if (int != null) s.holes.push(rettangolo(new T.Path(), LX + int, LZ + int, Math.max(.05, r + int)));
@@ -79,13 +88,13 @@ export function creaTavolo(tex) {
   // ── fiches ──
   const corpi = {}, lati = {}, facce = new Map(), fiches = new T.Group(); g.add(fiches);
   const lato = i => lati[i] ||= (() => {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 32; const c = cv.getContext('2d'), [, a] = COLORI[i], b = i ? '#ffffff' : '#8c2030'; c.fillStyle = a; c.fillRect(0, 0, 512, 32);
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 64; const c = cv.getContext('2d'), [, a] = COLORI[i], b = i ? '#ffffff' : '#8c2030'; c.scale(2, 2); c.fillStyle = a; c.fillRect(0, 0, 512, 32);
     for (let k = 0; k < 8; k++) { c.fillStyle = b; c.fillRect(k * 64 + 4, 0, 26, 32); c.fillStyle = a; c.fillRect(k * 64 + 13, 0, 8, 32); }
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 8; return new T.MeshPhysicalMaterial({ map: t, roughness: .42, clearcoat: .35, clearcoatRoughness: .3 });
   })();
   const faccia = (i, val) => {
-    const k = i + '|' + val; if (facce.has(k)) return facce.get(k); if (facce.size > 500) { for (const m of facce.values()) { m.map.dispose(); m.dispose(); } facce.clear(); }
-    const cv = document.createElement('canvas'); cv.width = cv.height = 192; const c = cv.getContext('2d'), [, a, sc] = COLORI[i], b = i ? '#ffffff' : '#8c2030'; c.translate(96, 96);
+    const k = i + '|' + val; if (facce.has(k)) return facce.get(k); if (facce.size > 160) { for (const m of facce.values()) { m.map.dispose(); m.dispose(); } facce.clear(); }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 384; const c = cv.getContext('2d'), [, a, sc] = COLORI[i], b = i ? '#ffffff' : '#8c2030'; c.scale(2, 2); c.translate(96, 96);
     c.fillStyle = a; c.beginPath(); c.arc(0, 0, 96, 0, 7); c.fill();
     for (let j = 0; j < 8; j++) { c.save(); c.rotate(j * Math.PI / 4 + .13); c.fillStyle = b; c.fillRect(-16, -96, 32, 22); c.fillStyle = a; c.fillRect(-5, -96, 10, 22); c.restore(); }
     c.strokeStyle = b; c.lineWidth = 3; c.setLineDash([9, 6]); c.beginPath(); c.arc(0, 0, 66, 0, 7); c.stroke(); c.setLineDash([]);
