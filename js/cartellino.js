@@ -4,7 +4,8 @@ const it = n => n.toLocaleString('it-IT'), NOMI = { 1: 'Un numero', 2: 'Due nume
 const SEMPLICI = { r: 'Rouge, il rosso', n: 'Noir, il nero', p: 'Pair, i pari', d: 'Impair, i dispari', m: 'Manque, da 1 a 18', q: 'Passe, da 19 a 36', d1: 'Prima dozzina', d2: 'Seconda dozzina', d3: 'Terza dozzina', c1: 'Fila dell’1', c2: 'Fila del 2', c3: 'Fila del 3' };
 export const volte = p => 36 / p.numeri.length; // quello che torna, posta compresa
 export const nomePuntata = p => SEMPLICI[p.id] || NOMI[p.numeri.length];
-export const sigla = p => SEMPLICI[p.id] ? SEMPLICI[p.id].split(',')[0] : p.numeri.length > 4 ? `${p.numeri[0]}–${p.numeri.at(-1)}` : p.numeri.join('·');
+const SIGLE = { r: 'Rosso', n: 'Nero', p: 'Pari', d: 'Dispari', m: '1–18', q: '19–36', d1: '1ª dozzina', d2: '2ª dozzina', d3: '3ª dozzina', c1: 'Fila dell’1', c2: 'Fila del 2', c3: 'Fila del 3' };
+export const sigla = p => SIGLE[p.id] || (p.numeri.length > 4 ? `${p.numeri[0]}–${p.numeri.at(-1)}` : p.numeri.join('·'));
 const tessera = n => `<i class="n ${colore(n)}">${n}</i>`;
 /** Il tappeto in miniatura: accesi i numeri che vincono, spenti gli altri. */
 export function mappa(p) {

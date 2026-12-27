@@ -20,10 +20,19 @@ export async function creaScena(canvas, { avanza = () => {}, suono = () => {} } 
   const carica = (f, colore) => L.loadAsync(f).then(t => { if (colore) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return uno(t); });
   const [fondo, hdr, legno, legnoN, pelleN, pannoN] = await Promise.all([carica(STILE.fondo, 1), binario(STILE.sala).then(b => { const q = new RGBELoader().parse(b), t = new T.DataTexture(q.data, q.width, q.height, T.RGBAFormat, q.type); t.colorSpace = T.LinearSRGBColorSpace; t.minFilter = t.magFilter = T.LinearFilter; t.flipY = true; t.needsUpdate = true; return uno(t); }), carica('img/legno.jpg', 1), carica('img/legno-n.jpg'), carica('img/pelle-n.jpg'), carica('img/panno-n.jpg'), document.fonts.load('700 40px Bodoni'), document.fonts.load('500 40px Bodoni'), document.fonts.load('800 40px Figtree')]);
   hdr.mapping = T.EquirectangularReflectionMapping; S.environment = hdr; fondo.mapping = T.EquirectangularReflectionMapping; S.background = fondo; S.environmentIntensity = STILE.amb;
-  S.backgroundRotation.y = S.environmentRotation.y = STILE.giro;
+  S.environmentRotation.y = STILE.giro; S.backgroundRotation.y = STILE.giroFondo;
 
   const tavolo = creaTavolo({ legno, legnoN, pelleN, pannoN }), cil = creaCilindro({ legno, legnoN }); cil.position.set(CX, .02, CZ); S.add(tavolo, cil);
   const cro = await creaCroupier('modelli/', carica); uno(); S.add(cro); cro.attaccaPapillon();
+  // la moquette da casinò di bordo: losanghe d'oro e rosoni, che in lontananza si perde in quella della foto
+  const mq = document.createElement('canvas'); mq.width = mq.height = 512; const m = mq.getContext('2d'), [scuro, chiaro, oro, blu] = STILE.moquette; m.fillStyle = scuro; m.fillRect(0, 0, 512, 512);
+  const rosone = (x, y, r) => { for (let k = 0; k < 8; k++) { m.save(); m.translate(x, y); m.rotate(k * Math.PI / 4); m.fillStyle = k % 2 ? oro : chiaro; m.beginPath(); m.ellipse(0, -r * .62, r * .2, r * .4, 0, 0, 7); m.fill(); m.restore(); } m.fillStyle = blu; m.beginPath(); m.arc(x, y, r * .3, 0, 7); m.fill(); m.lineWidth = 5; m.strokeStyle = oro; m.stroke(); };
+  m.lineWidth = 26; m.strokeStyle = chiaro; m.beginPath(); for (const [a, b, c2, d] of [[0, 256, 256, 0], [256, 0, 512, 256], [512, 256, 256, 512], [256, 512, 0, 256]]) { m.moveTo(a, b); m.lineTo(c2, d); } m.stroke(); m.lineWidth = 5; m.strokeStyle = oro; m.stroke();
+  rosone(256, 256, 118); for (const [x, y] of [[0, 0], [512, 0], [0, 512], [512, 512]]) rosone(x, y, 118); for (const [x, y] of [[256, 0], [0, 256], [512, 256], [256, 512]]) { m.fillStyle = blu; m.beginPath(); m.arc(x, y, 24, 0, 7); m.fill(); m.lineWidth = 5; m.strokeStyle = oro; m.stroke(); }
+  const tm = new T.CanvasTexture(mq); tm.colorSpace = T.SRGBColorSpace; tm.wrapS = tm.wrapT = T.RepeatWrapping; tm.anisotropy = 8;
+  const giro = new T.CircleGeometry(62, 64), quadri = giro.attributes.uv, px = giro.attributes.position; for (let i = 0; i < quadri.count; i++) quadri.setXY(i, px.getX(i) / 6, px.getY(i) / 6);
+  const mo = new T.MeshBasicMaterial({ map: tm, color: 0x98888a, transparent: true, depthWrite: false }); mo.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPiano;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPiano = position.xy;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPiano;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= 1. - smoothstep(34., 60., length(vPiano));'); };
+  const moquette = new T.Mesh(giro, mo); moquette.rotation.x = -Math.PI / 2; moquette.position.y = -7.84; moquette.renderOrder = -2; S.add(moquette);
   // ombra morbida del tavolo sul pavimento
   const cv = document.createElement('canvas'); cv.width = cv.height = 512; const c = cv.getContext('2d'), sf = c.createRadialGradient(256, 256, 60, 256, 256, 256); sf.addColorStop(0, 'rgba(24,12,4,.62)'); sf.addColorStop(.45, 'rgba(24,12,4,.4)'); sf.addColorStop(1, 'rgba(24,12,4,0)'); c.fillStyle = sf; c.fillRect(0, 0, 512, 512);
   const terra = new T.Mesh(new T.PlaneGeometry(44, 24), new T.MeshBasicMaterial({ map: new T.CanvasTexture(cv), transparent: true, depthWrite: false, toneMapped: false })); terra.rotation.x = -Math.PI / 2; terra.position.y = -7.82; S.add(terra);
@@ -107,7 +116,7 @@ export async function creaScena(canvas, { avanza = () => {}, suono = () => {} } 
     avvia() { if (partita) { if (!vivo) { vivo = true; prima = 0; requestAnimationFrame(ciclo); } return; } partita = true; riprendi(0); R.compile(S, cam); requestAnimationFrame(ciclo); },
     ferma() { vivo = false; }, passo, disegna: () => R.render(S, cam), info: R.info,
     margini(m) { ins = m; orienta(); }, get verticale() { return verticale; },
-    inquadra(nome, d = 1.2) { scelto = nome; taglia(nome, d); }, automatica(nome, d = 1.2) { scelto = null; if (nome) taglia(nome, d); }, auto, get piano() { return piano; }, get scelto() { return scelto; },
+    inquadra(nome, d = 1.2) { scelto = nome; taglia(nome, d); }, automatica(nome, d = 1.2) { scelto = null; if (nome) taglia(nome, d); }, auto, get piano() { return piano; }, get scelto() { return scelto; }, get fermo() { return tr.t >= 1; },
     lancia, posa: n => { cil.userData.posa(n); if (n != null) numero = n; }, croupier: cro, ...tavolo.fiches, orienta,
     vincente(n) { numero = n; tavolo.fiches.segna(n); auto('vincente', 1.3); },
     /** Posto del tappeto sotto un punto dello schermo. */

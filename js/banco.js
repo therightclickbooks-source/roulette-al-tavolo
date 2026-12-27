@@ -8,7 +8,7 @@ export const nomeBuono = t => testo(t, 16);
 const ora = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
 // Stato pubblico. m mano · f fase (puntate, ultime, chiusa, gira, esito) · h impronta del seme · o ordine dei posti · A in attesa · b espulsi · z numeri usciti · ch chat · g ultimo giro
-// Giocatore: n nome · a avatar · c colore · s fiches (puntate comprese) · r ricevute dal banco · p puntate · u [puntato, incassato] nell'ultima mano · l su questo schermo · on collegato · z chat silenziata · q richiesta
+// Giocatore: n nome · a avatar · c colore · s fiches (puntate comprese) · r ricevute dal banco · p puntate · u [puntato, incassato] nell'ultima mano · l su questo schermo · on collegato · z chat silenziata · q richiesta · k ha finito di puntare
 export const statoNuovo = () => ({ v: 1, m: 0, f: 'esito', h: '', G: {}, o: [], A: {}, b: [], z: [], ch: [], g: null });
 
 export function creaBanco({ codice, salvato, cambia, attesa = ms => new Promise(r => setTimeout(r, ms)) }) {
@@ -27,7 +27,7 @@ export function creaBanco({ codice, salvato, cambia, attesa = ms => new Promise(
       if (d.via) { if (g) { g.on = 0; ok(); } else if (S.A[id]) { delete S.A[id]; ok(); } return; }
       if (!g) { if (Object.keys(S.A).length < 20 || S.A[id]) { const e = S.A[id]; if (!e || e.n !== n || e.a !== a) { S.A[id] = { n, a }; ok(); } } return; }
       let c = 0; if (!g.on) { g.on = 1; c = 1; } if (a && a !== g.a) { g.a = a; c = 1; }
-      if ((S.f === 'puntate' || S.f === 'ultime') && d.m === S.m) { const p = pulisci(d.p, g.s); if (JSON.stringify(p) !== JSON.stringify(g.p)) { g.p = p; c = 1; } }
+      if ((S.f === 'puntate' || S.f === 'ultime') && d.m === S.m) { const p = pulisci(d.p, g.s); if (JSON.stringify(p) !== JSON.stringify(g.p)) { g.p = p; c = 1; } const k = d.k ? 1 : 0; if (k !== (g.k || 0)) { if (k) g.k = 1; else delete g.k; c = 1; } }
       if (S.f === 'chiusa' && d.m === S.m && /^[0-9a-f]{32}$/.test(d.x) && !semi[id]) { semi[id] = d.x; if (remoti().every(k => semi[k])) tutti?.(); }
       if (cieco && !(id in chatViste)) chatViste[id] = Math.max(0, ...(Array.isArray(d.c) ? d.c : []).map(x => +x?.[0] || 0));
       for (const [k, t] of Array.isArray(d.c) ? d.c.slice(-5) : []) if (Number.isSafeInteger(k) && k > (chatViste[id] || 0)) { chatViste[id] = k; const x = testo(t, 200); if (x && !g.z) { di(id, g.n, x); c = 1; } }
@@ -51,7 +51,7 @@ export function creaBanco({ codice, salvato, cambia, attesa = ms => new Promise(
     punta(id, p) { const g = S.G[id]; if (!g?.l || (S.f !== 'puntate' && S.f !== 'ultime')) return; g.p = pulisci(p, g.s); ok(); },
     scrivi(t) { t = testo(t, 200); if (t) { di('B', 'Banco', t); ok(); } }, svuotaChat() { S.ch = []; ok(); },
 
-    async nuovaMano() { if (S.f !== 'esito') return; S.f = 'prepara'; for (const g of Object.values(S.G)) g.p = {}; const s = nuovoSeme(), h = await impronta(codice, S.m + 1, s); seme = s; S.h = h; S.m++; S.f = 'puntate'; ok(); },
+    async nuovaMano() { if (S.f !== 'esito') return; S.f = 'prepara'; for (const g of Object.values(S.G)) { g.p = {}; delete g.k; } const s = nuovoSeme(), h = await impronta(codice, S.m + 1, s); seme = s; S.h = h; S.m++; S.f = 'puntate'; ok(); },
     /** Il tasto unico: ultime puntate, tappeto chiuso, sorteggio. */
     async gira() {
       if (S.f !== 'puntate') return; if (remoti().length) { S.f = 'ultime'; ok(); await attesa(ULTIME * 1000); }

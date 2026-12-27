@@ -1,0 +1,104 @@
+/* Rosso pompeiano. Pannelli rossi, scritte bianche, oro solo su quello che c'è da premere adesso. Niente beige. */
+:root{color-scheme:dark;--rosso-p:#9c2a1c;--scuro:#74190f;--notte:#4d0f08;--riga:#c9604d;--testo:#fff;--spento:#f8d6cd;--carta:var(--rosso-p);--carta2:var(--scuro);--avorio:#fff;--velluto:var(--rosso-p);--velluto2:var(--scuro);--ottone:#f7bf4b;--tasto:#fbc95a;--tasto2:#eca428;--ombra:#8c5206;--su-tasto:#2c0d05;--rosso:#c8202b;--panno:#126844;--num-nero:#17161a;--filo:rgba(251,201,90,.6)}
+html,body{background:var(--notte)}
+button{border-radius:11px;background:rgba(255,255,255,.15);color:#fff}
+.oro,.cassa button.oro{background:linear-gradient(var(--tasto),var(--tasto2));color:var(--su-tasto);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 var(--ombra);font-weight:750}
+.oro:disabled{opacity:1;background:var(--scuro);color:var(--spento);box-shadow:none}
+.chiaro{background:rgba(255,255,255,.15);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+input:not([type=checkbox]){border:0;background:#fff;color:#2c0d05}input::placeholder{color:#8a5a50}
+:focus-visible{outline-color:#fff}
+#velo{background:none}body[data-fase=carica] #velo{background-color:var(--rosso-p)}body[data-fase=attesa] #velo,body[data-fase=persona] #velo,body[data-fase=porta] #velo{background-color:rgba(60,10,4,.42);backdrop-filter:blur(6px)}
+.num{background:var(--num-nero);box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}.num.rosso,#annuncio .rosso{background:#c8202b}.num.verde,#annuncio .verde{background:#0f8a50}
+/* il filo d'oro dei riquadri affrescati */
+.insegna,.foglio,#a-stato,#a-regole,#esito,#basso{outline:1px solid var(--filo);outline-offset:-6px}
+
+/* a che punto sei: numeri in fila, si legge solo quello di adesso */
+.passi{display:flex;align-items:center;margin:0;padding:0;list-style:none;font-size:14px;font-weight:700;line-height:1}
+.passi li{display:flex;align-items:center;gap:6px;color:var(--spento)}.passi li+li::before{content:"";width:16px;height:2px;margin:0 6px;background:var(--riga)}
+.passi i,.elenco i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--scuro);font-size:13px;font-weight:800;flex:none}
+.passi .ora{color:#fff}.passi .ora i{background:#fff;color:var(--rosso-p)}.passi .fatto i{background:var(--riga);color:#fff;font-size:0}.passi .fatto i::after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg)}
+.passi li{white-space:nowrap}.passi:has(li:nth-child(4)) li:not(.ora) span{display:none}
+
+/* ingresso */
+#ingresso{align-items:center}
+.insegna{background:var(--rosso-p);border-radius:20px;padding:28px 26px 22px;box-shadow:0 24px 70px rgba(30,5,2,.55);gap:18px;width:min(430px,100%)}
+.insegna h1{font-size:clamp(54px,9vw,82px);text-shadow:none}.insegna p{text-shadow:none;font-size:18px}.insegna .nota{color:var(--spento);text-align:center}#i-entra label{text-shadow:none}
+.elenco{margin:0;padding:0;list-style:none;display:grid;gap:12px;font-size:17px;font-weight:600;line-height:1.3}.elenco li{display:flex;gap:12px;align-items:center}.elenco i{width:32px;height:32px;font-size:16px}
+#scelte{gap:12px}#scelte .elenco{margin-bottom:8px}
+.grande{display:flex;align-items:center;justify-content:center;gap:12px;font-size:17px;min-height:50px}.grande svg{width:24px;height:24px}
+#scelte:not(.mio) #i-gioca,#scelte.mio #i-banco{order:1;min-height:66px;border-radius:14px;background:linear-gradient(var(--tasto),var(--tasto2));color:var(--su-tasto);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 0 var(--ombra);font-size:22px}#scelte:not(.mio) #i-gioca svg,#scelte.mio #i-banco svg{width:32px;height:32px}
+#scelte:not(.mio) #i-banco,#scelte.mio #i-gioca{order:2;background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}#scelte .elenco{order:0}
+
+/* schede */
+.menu,#lato,#esito,.foglio,#a-stato,#a-regole{background:var(--rosso-p);box-shadow:0 16px 50px rgba(30,5,2,.5)}
+.foglio{gap:16px;padding:26px;width:min(480px,100%);border-radius:20px}.foglio p{margin:0;color:var(--spento)}
+#p-nome{min-height:58px;font-size:21px;font-weight:700}#p-nome::placeholder{font-weight:500;font-size:17px}
+.vestiaire{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}.vestiaire>div:last-child{display:grid;gap:10px;justify-items:start}
+#p-dettagli{width:100%}#p-dettagli summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:650;text-decoration:underline;text-underline-offset:4px;list-style:none}#p-dettagli summary::-webkit-details-marker{display:none}
+.vestiaire:has(details[open]){grid-template-columns:1fr;justify-items:center}.vestiaire:has(details[open])>div:last-child{width:100%}.vestiaire:has(details[open]) p,.vestiaire:has(details[open]) #p-caso{display:none}.vestiaire:has(details[open]) #p-volto{width:110px}
+.fila .oro{min-height:56px;font-size:19px}.fila .chiaro{min-height:56px}
+#porta{position:fixed;inset:0;display:grid;place-items:center;padding:16px}#b-parola{min-height:58px;font-weight:700;font-size:18px}
+#b-errore{background:#fff;color:#a3150f!important;font-weight:700;border-radius:10px;padding:9px 12px}
+#a-stato .passi{grid-column:1/-1}.regole li::before{color:#fff;border-color:#fff;background:var(--scuro)}
+.tipo{display:flex;flex-direction:column;background:var(--panno)}.tipo div{flex:1;background:#0b4a31;color:#fff}.tipo b{color:var(--ottone)}
+#attendi{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(40,8,3,.5)}#attendi p{margin:0;display:flex;align-items:center;gap:14px;background:#fff;color:var(--rosso-p);font-weight:750;font-size:18px;padding:18px 22px;border-radius:14px;box-shadow:0 20px 60px rgba(30,5,2,.5)}#attendi i{flex:none;width:24px;height:24px;border-radius:50%;border:5px dashed var(--rosso);animation:gira 2.4s linear infinite}@keyframes gira{to{rotate:1turn}}
+
+/* in alto: ogni disegno ha il suo nome */
+#alto nav{gap:5px}#alto nav button{flex-direction:column;gap:1px;justify-content:center;min-width:54px;min-height:52px;padding:4px 6px;font-size:12.5px;font-weight:700;line-height:1.1;background:var(--rosso-p);box-shadow:0 4px 14px rgba(30,5,2,.4)}#alto nav svg{width:24px;height:24px}
+#storia{padding:4px 0 4px 3px}#storia .num:first-child{box-shadow:0 0 0 2.5px #fff}#nuovi{background:#fff;color:var(--rosso-p)}.menu button[aria-pressed=true]{background:#fff;color:var(--rosso-p)}#o-lingua{background:#fff;color:#2c0d05}.menu input{accent-color:var(--tasto2)}
+.linguette{background:var(--notte)}#l-chiudi{display:grid}.linguette button{color:var(--spento)}.linguette button[aria-selected=true]{background:var(--rosso-p);color:#fff}
+.msg.mio p{background:#fff;color:#2c0d05}.pers.bussa{background:var(--scuro)}
+.su{color:#c4f7cf}.giu{color:#ffd0c6}.cassa button{background:rgba(255,255,255,.16)}.cassa button.brutto,.brutto{background:var(--notte)}
+#avvisi div{background:#fff;color:var(--rosso-p);font-weight:700}
+.titoletto{color:var(--spento)}#t-gente>.chiaro+.chiaro{margin-top:8px}
+
+/* in basso: la guida */
+#basso{position:fixed;left:10px;right:10px;bottom:calc(10px + var(--sb));display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 18px;border-radius:18px;background:var(--rosso-p);box-shadow:0 12px 40px rgba(30,5,2,.55)}
+#sinistra{flex:1 1 270px;display:grid;gap:9px}
+#dire{display:grid;gap:1px}#dire b{font:700 25px/1.1 Bodoni,serif}#dire span{color:var(--spento);font-weight:550;font-size:16px;line-height:1.3}
+#dire.aspetta b::after{content:"";display:inline-block;width:.5em;height:.5em;margin-left:.4em;border-radius:50%;background:var(--ottone);animation:pulsa 1.1s ease-in-out infinite alternate}@keyframes pulsa{from{opacity:.25;scale:.7}}
+#io{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:9px;line-height:1.05}#io b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}#io span{grid-column:1;font-size:14px;font-weight:600;color:var(--spento);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#io button{grid-area:1/2/3/3;width:44px;padding:0;font-size:26px;font-weight:600;line-height:1}
+#seduti{display:flex;gap:6px;overflow-x:auto;padding:4px}#seduti button{padding:0;width:50px;min-height:50px;height:50px;border-radius:50%;background:none;opacity:.6;flex:none}#seduti button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px #fff}#seduti .faccia{width:50px;height:50px}
+#gettoni{display:flex;gap:7px}.gett{box-shadow:0 3px 0 rgba(30,5,2,.45),inset 0 0 0 2px var(--c);background:radial-gradient(circle,#fff 0 45%,transparent 46%),repeating-conic-gradient(var(--c) 0 28deg,#fff 28deg 45deg)}.gett:disabled{opacity:.35}.gett[aria-checked=true]{box-shadow:0 0 0 3px var(--rosso-p),0 0 0 6px #fff,0 8px 14px rgba(30,5,2,.4);transform:translateY(-3px) scale(1.06)}
+#azioni{display:flex;gap:8px;align-items:stretch;margin-left:auto}#basso:has(#mosse:not([hidden])):has(#seduti:not([hidden])) #sinistra{flex-basis:50%} /* più giocatori qui: sopra chi punta, sotto fiches e tasti */#mosse{display:flex;gap:6px}#mosse button{display:grid;place-items:center;gap:2px;min-width:66px;padding:5px 6px;font-size:13px;line-height:1.1}#mosse svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#mosse b{font-size:18px;line-height:22px}
+#m-ripeti,#m-altro{min-height:56px;font-size:16px}
+#gira{min-width:190px;min-height:62px;border-radius:14px;padding:5px 20px;line-height:1.12}#gira b{display:block;font:750 23px/1.1 Figtree,sans-serif}#gira small{font-weight:600;font-size:14px}#gira.forte{animation:chiama 1.2s ease-in-out infinite alternate}@keyframes chiama{to{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 0 var(--ombra),0 0 0 6px rgba(255,255,255,.55)}}
+#corpo{display:grid;gap:8px;flex:0 1 auto}.invita,.quante{display:flex;gap:8px}.invita button,.quante button{min-height:56px;font-size:17px;flex:1 1 auto}.quante button{min-width:78px;font-size:20px;font-weight:800;padding:0 10px}#corpo>button{min-height:44px;background:none;text-decoration:underline;text-underline-offset:4px;font-weight:600}
+#lato .invita{background:var(--scuro);border-radius:14px;padding:12px;margin-bottom:12px;flex-wrap:wrap}#lato .invita b{flex:1 0 100%}#lato .invita div{display:flex;gap:6px;width:100%}
+/* il biglietto di chi aspetta una risposta dal banco */
+#carta{flex:1 0 100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 12px;background:#fff;color:#2c0d05;border-radius:12px;padding:9px 10px;animation:entra .35s ease-out}@keyframes entra{from{transform:translateY(14px);opacity:0}}
+#carta p{margin:0;font-size:17px;font-weight:550;line-height:1.25}#carta p b{font-weight:800}#carta small{display:block;font-size:14px;color:#8a3a2c;font-weight:600}#carta div{display:flex;gap:6px}#carta button{min-height:50px;font-size:17px}#carta button:not(.oro){background:#f7dfd9;color:#74190f}
+/* le puntate fatte, ognuna con quanto rende */
+#mie{flex:1 0 100%;display:flex;gap:6px;overflow-x:auto;padding:0;scrollbar-width:none}
+.mia{flex:none;display:flex;align-items:center;gap:8px;background:var(--scuro);border-radius:10px;padding:5px 6px 5px 10px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.mia .chi{font-weight:800}.mia em{font-style:normal;color:var(--spento)}.mia b{background:#fff;color:var(--rosso-p);border-radius:7px;padding:3px 8px;font-size:15px}
+
+/* dove toccare, la prima volta */
+#tocca{position:fixed;z-index:3;pointer-events:none}#tocca i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px var(--rosso-p),inset 0 0 0 3px var(--rosso-p);animation:qui 1s ease-in-out infinite alternate}@keyframes qui{from{scale:.72}to{scale:1.12}}#tocca span{position:absolute;top:36px;transform:translateX(-50%);background:#fff;color:var(--rosso-p);font-weight:800;font-size:16px;padding:6px 12px;border-radius:9px;white-space:nowrap;box-shadow:0 6px 18px rgba(30,5,2,.45)}
+
+#annuncio{color:#fff;text-shadow:0 2px 0 rgba(40,8,3,.6),0 4px 26px rgba(40,8,3,.9)}#annuncio .grande{background:var(--num-nero);color:#fff;box-shadow:0 0 0 .045em #fff,0 12px 40px rgba(0,0,0,.6)}#annuncio .grande+small{background:var(--rosso-p)}
+#esito header .num{box-shadow:0 0 0 2.5px #fff}#esito td{border-color:var(--riga)}#esito td.netto span{display:inline-block;padding:1px 10px;border-radius:8px}#esito td.su span{background:#fff;color:#0c6b36}#esito td.giu span{background:var(--scuro);color:#fff}
+/* cartellino */
+#mira{transform:none;background:none;padding:0;box-shadow:none;white-space:normal;text-align:left;border-radius:0}
+.cart{width:286px;background:var(--rosso-p);color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 12px 34px rgba(30,5,2,.55);font:500 15px/1.35 Figtree,sans-serif}
+.cart header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.cart header b{font:700 19px/1.1 Bodoni,serif}.cart header strong{font:800 24px/1 Figtree,sans-serif;background:#fff;color:var(--rosso-p);border-radius:10px;padding:5px 10px 6px}
+.cart p{margin:8px 0 0}.cart .n{display:inline-grid;place-items:center;min-width:27px;height:26px;border-radius:7px;font:800 15px/1 Figtree;color:#fff;font-style:normal;background:var(--num-nero);box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}.cart .n.rosso{background:#c8202b}.cart .n.verde{background:#0f8a50}
+.cart .quali{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cart .conto{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid var(--riga);padding-top:8px}.cart .conto .tanto{font:800 23px/1 Figtree,sans-serif}
+.mappa{display:block;width:100%;height:auto;background:var(--panno);border-radius:8px;padding:5px}.mappa rect{fill:var(--num-nero);opacity:.28}.mappa .rosso rect{fill:#c8202b}.mappa .verde rect{fill:#0b4a31}.mappa text{font:700 11px Figtree,sans-serif;text-anchor:middle;fill:#fff;opacity:.45}.mappa .si rect{opacity:1}.mappa .si text{opacity:1}.mappa circle{fill:var(--ottone);stroke:#fff;stroke-width:2}
+
+@media(max-width:860px) and (orientation:portrait){
+  #basso{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:14px 16px 16px}#basso>*{grid-column:1/-1}#sinistra{display:contents}#passi{grid-column:1/-1}#io{grid-column:2;order:1;align-self:start}#io b{font-size:26px;text-align:right}#io span{text-align:right}#dire{grid-column:1;order:1}#basso:has(#io[hidden]) #dire{grid-column:1/-1}#seduti{order:2}#corpo{order:3}#gettoni{order:4;justify-content:space-between;gap:4px}.gett{width:50px;height:50px}#azioni{order:5;margin-left:0}#mie{order:0}
+  #azioni>#gira{flex:1 1 auto;min-width:0;padding:5px 10px}#azioni>#m-ripeti,#azioni>#m-altro{flex:1 1 0}#mosse button{min-width:58px;padding:5px 2px;font-size:12.5px}.passi{font-size:14px}.passi li+li::before{width:10px;margin:0 5px}
+  #carta{grid-template-columns:auto minmax(0,1fr)}#carta div{grid-column:1/-1}#carta div button{flex:1 1 0;padding:0 6px}#carta div button.oro{flex-grow:1.8}#carta .nuovo button.oro{flex-grow:1}
+  #a-stato{grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px 14px;padding:20px}#a-stato .passi{grid-row:1}#a-volto{grid-column:1;grid-row:2/4}#a-titolo{grid-column:2;grid-row:2;align-self:end}#a-testo{grid-column:2;grid-row:3;align-self:start}#a-esci{margin-top:6px}
+  .invita{flex-wrap:wrap}#corpo .invita .oro{flex:1 0 100%}
+  #basso[data-gira="1"]{padding-block:12px}
+}
+@media(max-width:860px) and (orientation:portrait) and (max-height:700px){#basso{gap:7px 10px;padding:11px 14px}#dire b{font-size:21px}#dire span{font-size:14.5px}#azioni button{min-height:50px!important}}
+@media(max-width:380px){.gett{width:46px;height:46px}#p-passi,#a-passi{font-size:13px}.invita button{font-size:16px;padding:0 10px}}
+@media(max-height:520px){
+  #alto nav button{min-height:44px;min-width:50px;font-size:12px}#alto nav svg{width:20px;height:20px}
+  #basso{padding:8px 14px;gap:5px 10px;bottom:6px;left:6px;right:6px;outline-offset:-4px}#sinistra{flex-basis:180px;gap:4px}.passi{font-size:13px}.passi i{width:20px;height:20px;font-size:12px}#passi li:not(.ora) span{display:none}#dire b{font-size:19px}#dire span{font-size:14px}.gett{width:42px;height:42px;font-size:13px}#gettoni{gap:4px}#io b{font-size:21px}#io span{max-width:80px}#gira{min-width:120px;min-height:50px;padding:3px 12px}#gira b{font-size:19px}#mosse button{min-width:54px;min-height:46px;font-size:12px;padding:2px 4px}#seduti{max-width:140px}#seduti button,#seduti .faccia{width:42px;height:42px;min-height:42px}.mia{padding:2px 3px 2px 9px;font-size:13px}.mia b{padding:1px 7px}#carta{padding:5px 8px}#carta button,.invita button,.quante button{min-height:46px}#corpo>button{min-height:36px}.faccia{width:38px;height:38px}
+  #ingresso{padding-block:8px;overflow:auto}.insegna{width:min(700px,100%);padding:16px 22px;gap:8px}.insegna h1{font-size:40px}.insegna p{font-size:16px}#scelte{grid-template-columns:1fr 1fr}#scelte .elenco,#i-entra{grid-column:1/-1}.elenco{gap:5px;font-size:15px}.elenco i{width:24px;height:24px;font-size:13px}#scelte .elenco{margin:0}#scelte .grande{min-height:52px!important;font-size:18px!important;box-shadow:none}
+  .foglio{padding:14px 18px;gap:9px;width:min(640px,100%)}.foglio h2{font-size:23px}#p-nome,#b-parola{min-height:46px}.vestiaire{grid-template-columns:92px minmax(0,1fr)}.vestiaire>div:last-child{grid-template-columns:auto auto;align-items:center}.vestiaire p{grid-column:1/-1}.fila .oro,.fila .chiaro{min-height:46px}
+}

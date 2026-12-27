@@ -8,7 +8,7 @@ export const inX = u => X0 + u * CU, inZ = v => Z0 + v * CV;
 export const TAPPETO = { x0: inX(-1), x1: inX(13), z0: inZ(0), z1: inZ(3 + 2 * FASCIA) };
 const TX = 1.25, LX = 12.65, LZ = 4.65; // centro e mezze misure del piano
 export const COLORI = [
-  ['Avorio', '#efe4cb', '#7a5a2a'], ['Rosso', '#c21f2c', '#fff'], ['Blu', '#1f55b5', '#fff'], ['Giallo', '#eebb1c', '#3b2a00'], ['Viola', '#7b35a8', '#fff'], ['Arancio', '#ea6a16', '#fff'],
+  ['Bianco', '#e8edf2', '#1f3346'], ['Rosso', '#c21f2c', '#fff'], ['Blu', '#1f55b5', '#fff'], ['Giallo', '#eebb1c', '#3b2a00'], ['Viola', '#7b35a8', '#fff'], ['Arancio', '#ea6a16', '#fff'],
   ['Celeste', '#59b7e6', '#06283a'], ['Nero', '#26242a', '#fff'], ['Rosa', '#ee86b0', '#4a0d28'], ['Marrone', '#7c4a2a', '#fff'], ['Turchese', '#12a39a', '#fff'], ['Grigio', '#8f959d', '#111'],
 ];
 export const RF = .275, HF = .066;
@@ -34,7 +34,7 @@ function stampa(verticale) {
   c.beginPath(); c.moveTo(inX(0), inZ(0)); c.lineTo(inX(-.62), inZ(0)); c.quadraticCurveTo(inX(-1), inZ(.1), inX(-1), inZ(.75)); c.lineTo(inX(-1), inZ(2.25)); c.quadraticCurveTo(inX(-1), inZ(2.9), inX(-.62), inZ(3)); c.lineTo(inX(0), inZ(3)); c.fillStyle = P.verde; c.fill(); c.stroke();
   for (let i = 0; i <= 12; i++) riga([i, 0], [i, 3]); for (let j = 0; j <= 3; j++) riga([0, j], [13, j]); riga([13, 0], [13, 3]);
   for (let i = 0; i <= 3; i++) riga([i * 4, 3], [i * 4, V]); riga([0, V], [12, V]); for (let i = 0; i <= 6; i++) riga([i * 2, V], [i * 2, W]); riga([0, W], [12, W]);
-  const scritta = (t, u, v, px, tinta = '#f8f0da', peso = 700, fam = 'Bodoni, serif') => { c.save(); c.translate(inX(u), inZ(v)); if (verticale) c.rotate(-Math.PI / 2); c.scale(px / 100, px / 100); c.fillStyle = tinta; c.font = `${peso} 100px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 5); c.restore(); };
+  const scritta = (t, u, v, px, tinta = '#ffffff', peso = 700, fam = 'Bodoni, serif') => { c.save(); c.translate(inX(u), inZ(v)); if (verticale) c.rotate(-Math.PI / 2); c.scale(px / 100, px / 100); c.fillStyle = tinta; c.font = `${peso} 100px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 5); c.restore(); };
   for (let n = 1; n <= 36; n++) {
     const k = casella(n), x = inX(k.u), z = inZ(k.v); c.save(); c.translate(x, z); c.beginPath(); c.ellipse(0, 0, .37, .44, 0, 0, 7); c.fillStyle = colore(n) === 'rosso' ? P.rosso : P.nero; c.fill(); c.lineWidth = .02; c.strokeStyle = 'rgba(246,238,216,.75)'; c.stroke(); c.restore();
     scritta(n, k.u, k.v, .52);
@@ -42,7 +42,7 @@ function stampa(verticale) {
   scritta('0', -.5, 1.5, .78);
   ['c3', 'c2', 'c1'].forEach((_, i) => scritta('×3', 12.5, .5 + i, .44, P.oro, 800, 'Figtree, sans-serif'));
   // le parole del tappeto alla francese, come nelle sale: si leggono sempre lungo il tavolo
-  const parola = (t, u, v, px, peso = 600, tinta = '#f8f0da', fam = 'Bodoni, serif') => { c.save(); c.translate(inX(u), inZ(v)); c.scale(px / 100, px / 100); c.fillStyle = tinta; c.font = `${peso} 100px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 5); c.restore(); };
+  const parola = (t, u, v, px, peso = 600, tinta = '#ffffff', fam = 'Bodoni, serif') => { c.save(); c.translate(inX(u), inZ(v)); c.scale(px / 100, px / 100); c.fillStyle = tinta; c.font = `${peso} 100px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 5); c.restore(); };
   ['1re douzaine', '2e douzaine', '3e douzaine'].forEach((t, i) => { parola(t, 1.72 + 4 * i, 3 + FASCIA / 2, .46); parola('×3', 3.55 + 4 * i, 3 + FASCIA / 2, .37, 800, P.oro, 'Figtree, sans-serif'); });
   [['Manque', '1–18'], ['Pair'], null, null, ['Impair'], ['Passe', '19–36']].forEach((t, i) => {
     const u = 1 + 2 * i, v = 3 + 1.5 * FASCIA; parola('×2', u + .71, v, .34, 800, P.oro, 'Figtree, sans-serif'); if (t) { parola(t[0], u - .27, v - (t[1] ? .1 : 0), .33); if (t[1]) parola(t[1], u - .27, v + .22, .25); return; }
@@ -52,7 +52,7 @@ function stampa(verticale) {
   for (const p of POSTI.values()) { const n = p.numeri.length; if (n < 2 || n > 6) continue; c.save(); c.translate(inX(p.u), inZ(p.v)); segno(c, p, Number.isInteger(p.u)); c.restore(); }
   // legenda stampata, con i nomi che si usano al tavolo
   const VOCI = [['Plein', '×36', 1], ['Cheval', '×18', 2], ['Transversale', '×12', 3], ['Carré', '×9', 4], ['Sixain', '×6', 6]], LK = .0031; c.font = '600 100px Bodoni, serif'; const largo = VOCI.map(([t, m]) => .5 + (c.measureText(t).width + c.measureText(' ' + m).width) * LK), vuoto = (12 * CU - largo.reduce((a, b) => a + b, 0)) / (VOCI.length - 1); let x = inX(0); const y = 2.74;
-  VOCI.forEach(([t, m, n], i) => { c.save(); c.translate(x + .18, y); if (n === 1) { c.beginPath(); c.ellipse(0, 0, .15, .18, 0, 0, 7); c.fillStyle = P.rosso; c.fill(); c.lineWidth = .02; c.strokeStyle = ORO; c.stroke(); } else segno(c, { numeri: { length: n } }, false); c.restore(); c.save(); c.translate(x + .46, y + .1); c.scale(LK, LK); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = '600 100px Bodoni, serif'; c.fillStyle = '#f8f0da'; c.fillText(t, 0, 0); const w = c.measureText(t + ' ').width; c.font = '800 88px Figtree, sans-serif'; c.fillStyle = P.oro; c.fillText(m, w, 0); c.restore(); x += largo[i] + vuoto; });
+  VOCI.forEach(([t, m, n], i) => { c.save(); c.translate(x + .18, y); if (n === 1) { c.beginPath(); c.ellipse(0, 0, .15, .18, 0, 0, 7); c.fillStyle = P.rosso; c.fill(); c.lineWidth = .02; c.strokeStyle = ORO; c.stroke(); } else segno(c, { numeri: { length: n } }, false); c.restore(); c.save(); c.translate(x + .46, y + .1); c.scale(LK, LK); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = '600 100px Bodoni, serif'; c.fillStyle = '#ffffff'; c.fillText(t, 0, 0); const w = c.measureText(t + ' ').width; c.font = '800 88px Figtree, sans-serif'; c.fillStyle = P.oro; c.fillText(m, w, 0); c.restore(); x += largo[i] + vuoto; });
   c.save(); c.translate(inX(-1.15), 4.02); c.scale(.0021, .0021); c.fillStyle = 'rgba(246,238,216,.7)'; c.font = '500 100px Bodoni, serif'; c.textAlign = 'center'; c.fillText('Fiches virtuali,', 0, 0); c.fillText('senza valore in denaro', 0, 125); c.restore();
   c.strokeStyle = 'rgba(233,192,99,.55)'; c.lineWidth = .02; c.strokeRect(TX - LX + .5, -LZ + .5, 2 * LX - 1, 2 * LZ - 1);
   const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 16; return t;
@@ -79,17 +79,17 @@ export function creaTavolo(tex) {
   // ── fiches ──
   const corpi = {}, lati = {}, facce = new Map(), fiches = new T.Group(); g.add(fiches);
   const lato = i => lati[i] ||= (() => {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 32; const c = cv.getContext('2d'), [, a] = COLORI[i], b = i ? '#f6eedb' : '#8c2030'; c.fillStyle = a; c.fillRect(0, 0, 512, 32);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 32; const c = cv.getContext('2d'), [, a] = COLORI[i], b = i ? '#ffffff' : '#8c2030'; c.fillStyle = a; c.fillRect(0, 0, 512, 32);
     for (let k = 0; k < 8; k++) { c.fillStyle = b; c.fillRect(k * 64 + 4, 0, 26, 32); c.fillStyle = a; c.fillRect(k * 64 + 13, 0, 8, 32); }
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 8; return new T.MeshPhysicalMaterial({ map: t, roughness: .42, clearcoat: .35, clearcoatRoughness: .3 });
   })();
   const faccia = (i, val) => {
     const k = i + '|' + val; if (facce.has(k)) return facce.get(k); if (facce.size > 500) { for (const m of facce.values()) { m.map.dispose(); m.dispose(); } facce.clear(); }
-    const cv = document.createElement('canvas'); cv.width = cv.height = 192; const c = cv.getContext('2d'), [, a, sc] = COLORI[i], b = i ? '#f6eedb' : '#8c2030'; c.translate(96, 96);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 192; const c = cv.getContext('2d'), [, a, sc] = COLORI[i], b = i ? '#ffffff' : '#8c2030'; c.translate(96, 96);
     c.fillStyle = a; c.beginPath(); c.arc(0, 0, 96, 0, 7); c.fill();
     for (let j = 0; j < 8; j++) { c.save(); c.rotate(j * Math.PI / 4 + .13); c.fillStyle = b; c.fillRect(-16, -96, 32, 22); c.fillStyle = a; c.fillRect(-5, -96, 10, 22); c.restore(); }
     c.strokeStyle = b; c.lineWidth = 3; c.setLineDash([9, 6]); c.beginPath(); c.arc(0, 0, 66, 0, 7); c.stroke(); c.setLineDash([]);
-    c.fillStyle = i ? '#fbf6e8' : '#fffdf6'; c.beginPath(); c.arc(0, 0, 58, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = i ? '#f4f6f8' : '#ffffff'; c.beginPath(); c.arc(0, 0, 58, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2; c.stroke();
     const t = val == null ? '' : val >= 10000 ? Math.floor(val / 1000) + 'k' : String(val); c.fillStyle = '#1c1210'; c.font = `800 ${[62, 62, 58, 44, 36][t.length] || 30}px Figtree, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, 0, 3);
     const x = new T.CanvasTexture(cv); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; const m = new T.MeshPhysicalMaterial({ map: x, roughness: .42, clearcoat: .35, clearcoatRoughness: .3 }); facce.set(k, m); return m;
   };
@@ -111,7 +111,7 @@ export function creaTavolo(tex) {
   const torre = new T.Group(), telaio = new T.Mesh(new T.BoxGeometry(2.06, 4.4, .22), ottone), vetroT = new T.Mesh(new T.PlaneGeometry(1.88, 4.23), new T.MeshBasicMaterial({ map: ts, toneMapped: false })), piede = new T.Mesh(new T.CylinderGeometry(.09, .09, 10, 20), ottone), base = new T.Mesh(new T.CylinderGeometry(.62, .7, .12, 36), ottone);
   vetroT.position.z = .115; telaio.position.y = vetroT.position.y = 3.6; piede.position.y = -3; base.position.y = -7.8; torre.add(telaio, vetroT, piede, base); torre.traverse(o => { o.castShadow = o.isMesh; }); torre.position.set(-10.2, .3, -6.9); torre.rotation.y = .42; g.add(torre);
   function storico(z) {
-    const c = cs.getContext('2d'), T3 = { rosso: '#ff5a52', nero: '#f4ecd6', verde: '#54d68c' }; c.fillStyle = '#0c0f0d'; c.fillRect(0, 0, 320, 720); c.textBaseline = 'middle'; c.textAlign = 'center';
+    const c = cs.getContext('2d'), T3 = { rosso: '#ff5a52', nero: '#ffffff', verde: '#54d68c' }; c.fillStyle = '#0c0f0d'; c.fillRect(0, 0, 320, 720); c.textBaseline = 'middle'; c.textAlign = 'center';
     if (z.length) { c.fillStyle = z[0] === 0 ? STILE.verde : colore(z[0]) === 'rosso' ? STILE.rosso : '#2a282c'; c.fillRect(16, 16, 288, 168); c.fillStyle = '#fff'; c.font = '700 150px Bodoni, serif'; c.fillText(z[0], 160, 108); } else { c.fillStyle = STILE.oro; c.font = '600 54px Bodoni, serif'; c.fillText('Roulette', 160, 80); c.font = '500 40px Bodoni, serif'; c.fillText('Européenne', 160, 134); }
     c.font = '700 58px Bodoni, serif'; z.slice(1, 9).forEach((n, i) => { c.fillStyle = T3[colore(n)]; c.fillText(n, n === 0 ? 160 : colore(n) === 'rosso' ? 236 : 84, 232 + i * 62); }); ts.needsUpdate = true;
   }
@@ -173,7 +173,7 @@ export function creaTavolo(tex) {
       let t = targhe.get(q.id); if (!t) { const o = new T.Group(), cv = document.createElement('canvas'); cv.width = 512; cv.height = 294; const x = new T.CanvasTexture(cv); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; const c = new T.Mesh(cornTarga, ottone), p = new T.Mesh(piano2, new T.MeshStandardMaterial({ map: x, roughness: .6 })); p.position.z = .027; c.castShadow = true; const l = new T.Group(); l.add(c, p); l.position.y = .42; l.rotation.x = -.95; o.add(l); t = { o, cv, x, firma: '', pile: new T.Group() }; o.add(t.pile); g.add(o); targhe.set(q.id, t); }
       t.o.position.set(inX(6.2) + (i - (n - 1) / 2) * passo, 0, 3.62); t.o.scale.setScalar(k);
       const firma = [q.nome, q.saldo, q.c, q.attivo, !!q.img, q.av].join('|'); if (firma === t.firma) return; t.firma = firma;
-      const c = t.cv.getContext('2d'), [, a] = COLORI[q.c]; c.fillStyle = q.attivo ? '#fff6dc' : '#efe5cc'; c.fillRect(0, 0, 512, 294); c.fillStyle = a; c.fillRect(0, 0, 200, 294); if (q.img) c.drawImage(q.img, 0, 47, 200, 247);
+      const c = t.cv.getContext('2d'), [, a] = COLORI[q.c]; c.fillStyle = q.attivo ? '#ffffff' : '#e8edf2'; c.fillRect(0, 0, 512, 294); c.fillStyle = a; c.fillRect(0, 0, 200, 294); if (q.img) c.drawImage(q.img, 0, 47, 200, 247);
       c.fillStyle = '#2a1013'; c.textBaseline = 'alphabetic'; let px = 54; do c.font = `700 ${px}px Figtree, sans-serif`; while (c.measureText(q.nome).width > 284 && (px -= 3) > 22); c.fillText(q.nome, 214, 104); c.font = '800 76px Figtree, sans-serif'; const s = q.saldo.toLocaleString('it-IT'); if (c.measureText(s).width > 284) c.font = '800 52px Figtree, sans-serif'; c.fillText(s, 214, 200); c.font = '600 34px Figtree, sans-serif'; c.fillStyle = 'rgba(42,16,19,.65)'; c.fillText('fiches', 214, 248); t.x.needsUpdate = true;
       t.pile.clear(); let f = Math.min(36, Math.ceil(Math.sqrt(q.saldo) * .8)); for (let j = 0; f > 0 && j < 3; j++, f -= 12) { const p = pila(q.c, null, Math.min(12, f)); p.position.set(1.17 + (j === 1 ? .3 : 0), 0, .42 - j * .5); t.pile.add(p); }
     });

@@ -33,8 +33,6 @@ body[data-fase=attesa] #velo,body[data-fase=persona] #velo{background-color:rgba
 .foglio{width:min(560px,100%);background:var(--velluto);border-radius:18px;padding:22px;display:grid;gap:12px;box-shadow:0 24px 70px rgba(0,0,0,.6)}
 .foglio h2{font-size:32px}
 .foglio label{font-weight:600}
-.vestiaire{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:18px;align-items:center}
-.vestiaire>div:first-child{display:grid;gap:10px}
 #p-volto,#a-volto{background:var(--panno);border-radius:14px;overflow:hidden;display:grid}#p-volto svg,#a-volto svg{width:100%;height:auto;display:block}
 #p-parti{display:grid;gap:4px}
 .parte{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;background:var(--velluto2);border-radius:10px;font-size:15px}
@@ -98,17 +96,9 @@ body[data-fase=attesa] #velo,body[data-fase=persona] #velo{background-color:rgba
 #t-invita{text-align:center}#t-invita .codice{font:700 34px/1.2 Bodoni,serif;letter-spacing:.08em;-webkit-user-select:all;user-select:all}#t-invita .qr{background:#fff;border-radius:14px;padding:14px;width:min(220px,70%);margin:14px auto}#t-invita .qr svg{display:block;width:100%;height:auto}#t-invita .fila{justify-content:center}#t-invita p{color:var(--spento);margin:10px 0}
 #t-gente>.chiaro{width:100%;margin-top:12px}
 
-/* barra in basso */
-#basso{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + var(--sb));display:flex;align-items:center;gap:14px;background:linear-gradient(transparent,rgba(20,4,8,.9) 34%);pointer-events:none}
-#basso>*{pointer-events:auto}
-#io{line-height:1.15;flex:0 0 auto}#io b{font-size:27px;font-weight:800;font-variant-numeric:tabular-nums;display:block}#io span{font-size:14px;color:var(--spento);display:block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#io button{min-height:32px;font-size:14px;padding:0 10px;margin-top:4px}
-#seduti{display:flex;gap:6px}#seduti button{padding:0;width:54px;height:54px;border-radius:50%;background:none;opacity:.62}#seduti button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--ottone)}#seduti .faccia{width:54px;height:54px}
-#gettoni{display:flex;gap:5px;margin:0 auto}#gettoni:not([hidden])~#gira{margin-left:0}
-.gett{--c:#c21f2c;--t:#fff;width:54px;height:54px;padding:0;border-radius:50%;background:radial-gradient(circle,#fbf6e8 0 45%,transparent 46%),repeating-conic-gradient(var(--c) 0 28deg,#f6eedb 28deg 45deg);color:#1c1210;font-weight:800;font-size:16px;box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 0 0 2px var(--c);transition:transform .15s}
+/* fiches */
+.gett{--c:#c21f2c;--t:#fff;width:54px;height:54px;padding:0;border-radius:50%;background:radial-gradient(circle,#f4f6f8 0 45%,transparent 46%),repeating-conic-gradient(var(--c) 0 28deg,#ffffff 28deg 45deg);color:#1c1210;font-weight:800;font-size:16px;box-shadow:0 3px 0 rgba(0,0,0,.5),inset 0 0 0 2px var(--c);transition:transform .15s}
 .gett[aria-checked=true]{transform:translateY(-7px) scale(1.12);box-shadow:0 0 0 3px #ffe1a0,0 8px 14px rgba(0,0,0,.6)}
-#mosse{display:grid;grid-template-columns:auto auto;gap:5px}#mosse button{min-height:38px;padding:0 12px;font-size:14.500px;background:rgba(72,20,30,.95)}
-#gira{margin-left:auto;min-width:170px;min-height:66px;border-radius:16px;padding:4px 18px;line-height:1.1}#gira b{font:700 25px/1.1 Bodoni,serif;display:block}#gira small{font-weight:600;font-size:13px}
-
 #mira{position:fixed;z-index:4;transform:translate(-50%,-100%);background:var(--avorio);color:#2a1013;border-radius:10px;padding:6px 12px;font-weight:650;white-space:nowrap;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.5);line-height:1.2;text-align:center}#mira small{display:block;font-weight:500}
 #annuncio{position:fixed;left:0;width:calc(var(--centro,50vw)*2);top:19%;text-align:center;pointer-events:none;font:600 clamp(30px,5.500vw,68px)/1.08 Bodoni,serif;text-shadow:0 3px 26px #000,0 0 6px rgba(0,0,0,.8);opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;padding:0 16px;text-wrap:balance}#annuncio.si{opacity:1;transform:none}
 #annuncio .grande{display:inline-grid;place-items:center;width:1.750em;height:1.950em;border-radius:.2em;font-size:1.900em;line-height:1;margin-bottom:.12em;background:#16151a;box-shadow:0 0 0 .045em var(--ottone),0 12px 40px rgba(0,0,0,.6);text-shadow:none}#annuncio .rosso{background:#b3121d}#annuncio .verde{background:#0b7a43}#annuncio .grande+small{display:table;margin:0 auto;padding:7px 20px 9px;border-radius:12px;background:rgba(28,6,10,.86);text-shadow:none}#annuncio em{display:block;font-style:normal;opacity:.8;font-size:.8em}#annuncio small{display:block;font:600 clamp(18px,2.200vw,26px)/1.3 Figtree}
@@ -118,16 +108,15 @@ body[data-fase=attesa] #velo,body[data-fase=persona] #velo{background-color:rgba
 #esito .prova{font-size:14px;color:var(--spento);margin:10px 0 0}#esito details{font-size:13px;margin-top:4px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 #avvisi{position:fixed;left:50%;top:calc(70px + var(--st));transform:translateX(-50%);display:grid;gap:6px;z-index:9;pointer-events:none;justify-items:center;width:max-content;max-width:92vw}#avvisi div{background:var(--avorio);color:#2a1013;border-radius:10px;padding:9px 15px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 
-@media(max-width:1080px){#alto nav span{display:none}#alto nav button{padding:0 11px}#basso{gap:10px}}
+@media(max-width:1080px){#alto nav button{padding:0 11px}}
 @media(max-width:860px),(max-height:520px){
   #lato{background:var(--velluto);top:auto;left:0;right:0;bottom:0;width:auto;height:min(76%,640px);border-radius:18px 18px 0 0;z-index:6;padding-bottom:var(--sb)}#l-chiudi{display:grid}.linguette button{min-height:50px}
 }
 @media(max-width:860px) and (orientation:portrait){
-  #basso{flex-wrap:wrap;gap:8px 10px;padding-top:16px}#gettoni{order:3;width:100%;justify-content:space-between;margin:0}.gett{width:50px;height:50px}#mosse{order:4;width:100%;grid-template-columns:repeat(4,minmax(0,1fr))}#mosse button{padding:0 4px}#io{order:1;display:flex;align-items:baseline;gap:8px;flex:1}#io b{font-size:24px}#io button{margin:0 0 0 auto;align-self:center}#seduti{order:0;overflow-x:auto;max-width:100%;padding:4px}#seduti button,#seduti .faccia{width:44px;height:44px;flex:none}#gira{order:5;width:100%;min-height:56px}#gira b,#gira small{display:inline;margin:0 5px}
   .sala{grid-template-columns:minmax(0,1fr);gap:14px}#a-stato{position:static;grid-template-columns:84px minmax(0,1fr);align-items:center}#a-volto{width:100%;grid-row:1/3}#a-stato h2{font-size:22px}#a-esci{grid-column:1/-1}
-  .vestiaire{grid-template-columns:minmax(0,1fr)}.vestiaire>div:first-child{grid-template-columns:108px minmax(0,1fr);align-items:center}.foglio{padding:16px;gap:9px}.foglio h2{font-size:27px}.parte button{min-height:34px}
+  .foglio{padding:18px;gap:11px}.foglio h2{font-size:29px}.parte button{min-height:40px}
   #annuncio{top:24%}
 }
 @media(max-width:520px){#esito{padding:12px}#esito header{gap:10px}#esito header .num{width:48px;height:54px;font-size:30px}#esito h2{font-size:22px}#esito header button{padding:0 12px}#esito table{table-layout:fixed;font-size:15px}#esito th{font-size:13px;padding:4px 2px}#esito th:first-child{width:33%}#esito td{padding:6px 2px}#esito td>span{gap:6px;overflow:hidden;line-height:1.15}#esito td .faccia{width:30px;height:30px}#esito td.netto{font-size:18px}}
-@media(max-height:520px){#basso{gap:8px;padding:6px 10px calc(6px + var(--sb))}#gettoni{gap:3px}#gettoni .gett{width:41px;height:41px;flex:none;font-size:13px}#seduti{max-width:142px;overflow-x:auto;padding:4px;flex:none}#seduti button,#seduti .faccia{width:42px;height:42px;flex:none}#io{flex:0 1 104px}#io b{font-size:22px}#io span{font-size:13px}#mosse{flex:none}#mosse button{min-height:34px;padding:0 8px;font-size:13px}#gira{min-height:52px;min-width:112px;padding:4px 10px;flex:none}#gira b{font-size:19px;white-space:nowrap}#gira small{white-space:nowrap}#esito{max-height:calc(100vh - 84px)}#esito header{margin-bottom:2px}#esito header .num{width:40px;height:44px;font-size:25px}#esito h2{font-size:21px}#esito td{padding:3px 6px}#esito td .faccia{width:30px;height:30px}#ingresso{align-items:center}.insegna h1{font-size:56px}.insegna{gap:8px}#annuncio{top:12%;font-size:30px}#annuncio .grande{font-size:1.500em}}
+@media(max-height:520px){#esito{max-height:calc(100vh - 84px)}#esito header{margin-bottom:2px}#esito header .num{width:40px;height:44px;font-size:25px}#esito h2{font-size:21px}#esito td{padding:3px 6px}#esito td .faccia{width:30px;height:30px}#annuncio{top:12%;font-size:30px}#annuncio .grande{font-size:1.500em}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

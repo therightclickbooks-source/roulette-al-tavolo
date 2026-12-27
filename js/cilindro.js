@@ -19,7 +19,7 @@ export function creaCilindro(tex) {
     return new T.MeshPhysicalMaterial({ map: m, normalMap: n, normalScale: new T.Vector2(.25, .25), color: col, roughness: ruv, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1 });
   };
   const ottone = new T.MeshStandardMaterial({ color: 0xd9a441, metalness: 1, roughness: .19, envMapIntensity: 1.5 });
-  const cromo = new T.MeshStandardMaterial({ color: 0xe9e2d2, metalness: 1, roughness: .13, envMapIntensity: 1.5 });
+  const cromo = new T.MeshStandardMaterial({ color: 0xf2f4f6, metalness: 1, roughness: .13, envMapIntensity: 1.5 });
   const ombre = m => { m.castShadow = m.receiveShadow = true; return m; };
   const add = (geo, mat, dove = g) => { const m = ombre(new T.Mesh(geo, mat)); dove.add(m); return m; };
 
@@ -63,7 +63,7 @@ export function creaCilindro(tex) {
     const b = new T.Group(), asta = ombre(new T.Mesh(new T.CylinderGeometry(.034, .044, .78, 16), ottone)), pomo = ombre(new T.Mesh(new T.SphereGeometry(.095, 24, 16), ottone));
     asta.rotation.z = Math.PI / 2; asta.position.x = .58; pomo.position.x = 1; b.add(asta, pomo); b.position.y = 1.35; b.rotation.y = i * Math.PI / 2; rotore.add(b);
   }
-  const palla = ombre(new T.Mesh(new T.SphereGeometry(RB, 40, 28), new T.MeshPhysicalMaterial({ color: 0xf1e8d4, roughness: .18, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.1 })));
+  const palla = ombre(new T.Mesh(new T.SphereGeometry(RB, 40, 28), new T.MeshPhysicalMaterial({ color: 0xf4f6f8, roughness: .18, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.1 })));
   g.add(palla);
 
   // ── movimento ──

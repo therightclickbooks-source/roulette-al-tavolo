@@ -5,9 +5,9 @@
 <title>Roulette al tavolo</title>
 <meta name="claude:search" content="Gioco di roulette europea in 3D fotorealistico, con croupier animata, per più persone insieme. Il banco apre il tavolo, ammette i giocatori, assegna fiches virtuali e fa girare la pallina con un tasto; i giocatori creano un avatar, puntano sul tappeto verde e scrivono in chat. Fiches senza valore in denaro. Casinò, roulette, gioco da tavolo multigiocatore.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#fcf8ee">
-<link rel="stylesheet" href="css/stile.css?v=3">
-<link rel="stylesheet" href="css/leggero.css?v=3">
+<meta name="theme-color" content="#9c2a1c">
+<link rel="stylesheet" href="css/stile.css?v=5">
+<link rel="stylesheet" href="css/pompei.css?v=5">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-fase="carica">
@@ -17,9 +17,10 @@
 <header id="alto" hidden>
   <div id="storia" aria-label="Ultimi numeri usciti"></div>
   <nav>
-    <button id="b-regia" title="Cambia inquadratura"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 7Z"/><circle cx="12" cy="13" r="3.6"/></svg><span>Inquadratura</span></button>
-    <button id="b-audio" title="Suoni e voce"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z"/><path class="onda" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><span>Audio</span></button>
-    <button id="b-lato" title="Giocatori e chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v10.500H11L6.500 19.500v-4H4Z"/></svg><span>Tavolo e chat</span><i id="nuovi" hidden></i></button>
+    <button id="b-regia" title="Cambia inquadratura"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2.5h6L17 7h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 7Z"/><circle cx="12" cy="13" r="3.6"/></svg><span>Vista</span></button>
+    <button id="b-audio" title="Suoni e voce"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z"/><path class="onda" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><span>Suoni</span></button>
+    <button id="b-chat" title="Chat del tavolo"><svg viewBox="0 0 24 24"><path d="M4 5h16v10.500H11L6.500 19.500v-4H4Z"/></svg><span>Chat</span><i id="nuovi" hidden></i></button>
+    <button id="b-lato" title="Giocatori e regole"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
   </nav>
   <div id="menu-regia" class="menu" hidden></div>
   <div id="menu-audio" class="menu" hidden><label for="o-lingua">Croupier <select id="o-lingua"><option value="fr">in francese</option><option value="it">in italiano</option></select></label><label><input type="checkbox" id="o-voce" checked> Voce della croupier</label><label><input type="checkbox" id="o-effetti" checked> Suoni e sala</label></div>
@@ -28,16 +29,15 @@
 <main id="ingresso">
   <div class="insegna">
     <h1>Roulette</h1>
-    <p id="motto">Il tavolo è pronto, mancano gli amici.</p>
+    <p id="motto">Preparo la sala.</p>
     <div id="barra"><i></i></div>
     <div id="scelte" hidden>
-      <div class="porte">
-        <button id="i-gioca" class="porta prima"><span class="figura"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="8 4.6"/><circle cx="20" cy="20" r="8" fill="currentColor"/></svg></span><span><b>Gioco</b><small>Scelgo il mio avatar e mi siedo al tavolo</small></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-        <button id="i-banco" class="porta" hidden><span class="figura"><svg viewBox="0 0 40 40"><path d="M6 15l7.500 6L20 9l6.500 12L34 15l-3 17H9Z" fill="currentColor"/></svg></span><span><b>Sono il banco</b><small>Apro il tavolo, invito gli amici e do le fiches</small></span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-      </div>
-      <form id="i-entra" hidden><label for="i-codice">Codice del tavolo</label><div><input id="i-codice" autocomplete="off" autocapitalize="characters" maxlength="9" placeholder="8 caratteri"><button class="chiaro">Entra</button></div></form>
+      <ol id="i-passi" class="elenco"></ol>
+      <button id="i-gioca" class="grande"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="8 4.6"/><circle cx="20" cy="20" r="8" fill="currentColor"/></svg><b></b></button>
+      <button id="i-banco" class="grande" hidden><svg viewBox="0 0 40 40"><path d="M6 15l7.500 6L20 9l6.500 12L34 15l-3 17H9Z" fill="currentColor"/></svg><b></b></button>
+      <form id="i-entra" hidden><label for="i-codice">Codice del tavolo</label><div><input id="i-codice" autocomplete="off" autocapitalize="characters" maxlength="9" placeholder="8 caratteri"><button class="oro">Entra</button></div></form>
     </div>
-    <p class="nota">Si gioca con fiches virtuali, senza valore in denaro.</p>
+    <p class="nota">Fiches virtuali, senza valore in denaro.</p>
   </div>
 </main>
 
@@ -45,7 +45,7 @@
 <main id="porta" hidden>
   <form class="foglio">
     <h2>Area del banco</h2>
-    <p>Entra solo chi ha la parola d’ordine. La scrivi una volta: poi questo dispositivo ti riconosce da solo.</p>
+    <p>Scrivi la parola d’ordine. Serve solo la prima volta: poi questo dispositivo ti riconosce da solo.</p>
     <label for="b-parola">Parola d’ordine</label><input id="b-parola" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><p id="b-errore" role="alert" hidden></p>
     <div class="fila"><button type="button" id="b-indietro" class="chiaro">Indietro</button><button id="b-apri" class="oro">Apri il tavolo</button></div>
   </form>
@@ -53,15 +53,16 @@
 
 <main id="persona" hidden>
   <form class="foglio">
-    <h2 id="p-titolo">Chi si siede?</h2>
-    <div class="vestiaire"><div><div id="p-volto"></div><button type="button" id="p-caso" class="chiaro">A caso</button></div><div id="p-parti"></div></div>
-    <label for="p-nome">Nome</label><input id="p-nome" maxlength="16" autocomplete="off" required>
-    <div class="fila"><button type="button" id="p-indietro" class="chiaro">Indietro</button><button class="oro" id="p-ok">Siediti</button></div>
+    <ol class="passi" id="p-passi"></ol>
+    <h2 id="p-titolo">Come ti chiami?</h2>
+    <input id="p-nome" maxlength="16" autocomplete="off" aria-labelledby="p-titolo" placeholder="Il nome che vedono gli altri" enterkeyhint="go" required>
+    <div class="vestiaire"><div id="p-volto"></div><div><p>Questa è la tua faccia al tavolo.</p><button type="button" id="p-caso" class="chiaro">Cambia faccia</button><details id="p-dettagli"><summary>Scegli i dettagli</summary><div id="p-parti"></div></details></div></div>
+    <div class="fila"><button type="button" id="p-indietro" class="chiaro">Indietro</button><button class="oro" id="p-ok">Avanti</button></div>
   </form>
 </main>
 
 <main id="attesa" hidden>
-  <div class="sala"><section id="a-stato"><div id="a-volto"></div><h2 id="a-titolo">Il banco ti fa entrare a momenti</h2><p id="a-testo"></p><button id="a-esci" class="chiaro">Torna all'ingresso</button></section><section id="a-regole"></section></div>
+  <div class="sala"><section id="a-stato"><ol class="passi" id="a-passi"></ol><div id="a-volto"></div><h2 id="a-titolo">Il banco ti fa entrare a momenti</h2><p id="a-testo"></p><button id="a-esci" class="chiaro">Torna all'ingresso</button></section><section id="a-regole"></section></div>
 </main>
 
 <aside id="lato" hidden>
@@ -73,19 +74,22 @@
 </aside>
 
 <footer id="basso" hidden>
+  <div id="carta" aria-live="polite" hidden></div>
   <div id="mie" aria-label="Le tue puntate" hidden></div>
-  <div id="seduti"></div>
+  <div id="sinistra"><ol class="passi" id="passi"></ol><div id="dire" aria-live="polite"><b></b><span></span></div></div>
+  <div id="seduti" hidden></div>
   <div id="io"></div>
+  <div id="corpo" hidden></div>
   <div id="gettoni" role="radiogroup" aria-label="Valore della fiche"></div>
-  <div id="mosse"><button id="m-annulla">Annulla</button><button id="m-togli">Togli</button><button id="m-ripeti">Ripeti</button><button id="m-doppio">Raddoppia</button></div>
-  <button id="gira" class="oro" hidden><b></b><small></small></button>
+  <div id="azioni"><div id="mosse"><button id="m-annulla"><svg viewBox="0 0 24 24"><path d="M9 6 4.500 10.500 9 15M5 10.500h9a5 5 0 0 1 0 10h-3"/></svg>Annulla</button><button id="m-togli"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Togli</button><button id="m-doppio"><b>×2</b>Raddoppia</button></div><button id="m-ripeti" hidden></button><button id="m-altro" hidden></button><button id="gira" hidden><b></b><small></small></button></div>
 </footer>
 
+<div id="tocca" aria-hidden="true" hidden><i></i><span>Tocca un numero</span></div>
 <div id="mira" hidden></div>
 <div id="annuncio" aria-live="assertive"></div>
 <section id="esito" hidden aria-label="Risultati della mano"></section>
 <div id="avvisi" aria-live="polite"></div>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/app.js?v=4"></script>
+<script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>
